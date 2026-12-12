@@ -154,6 +154,14 @@
         ></div>
         <div id="adminReportNote" class="small text-muted"></div>
       </section>
+    <section class="card p-3 p-md-4 mt-3" aria-labelledby="deviceInventoryTitle">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div><div class="eyebrow">Counter devices</div><h2 id="deviceInventoryTitle" class="h5 section-title mb-0">Printers and scanners</h2></div>
+        <button id="refreshDevices" class="btn btn-sm btn-outline-primary" type="button"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+      </div>
+      <p id="deviceInventoryNote" class="small text-muted mt-2 mb-2" aria-live="polite">Waiting for the counter agent…</p>
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Device</th><th>Type</th><th>Computer</th><th>Driver</th><th>Status</th></tr></thead><tbody id="deviceRows"><tr><td colspan="5" class="text-muted">No device report yet.</td></tr></tbody></table></div>
+    </section>
     <section class="card p-3 p-md-4 mt-3 admin-unbilled d-none"><div class="d-flex justify-content-between align-items-center gap-2"><div><div class="eyebrow">Print control</div><h2 class="h5 section-title mb-0">Unbilled print jobs</h2></div><button id="refreshUnbilled" class="btn btn-sm btn-outline-primary" type="button"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button></div><div id="unbilledSummary" class="small text-muted mt-2">Loading jobs…</div><div class="table-responsive mt-2"><table class="table table-sm align-middle mb-0"><thead><tr><th>Time</th><th>Printer</th><th>Document</th><th>Pages</th><th>Amount</th></tr></thead><tbody id="unbilledRows"></tbody></table></div></section></main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script type="module" src="/js/home.js"></script>

@@ -15,6 +15,7 @@ const API_URL = process.env.API_URL || 'http://localhost:5000';
 const WATCHER_API_KEY = process.env.WATCHER_API_KEY;
 const BRANCH_ID = Number(process.env.BRANCH_ID);
 const POLL_SECONDS = Number(process.env.POLL_SECONDS) || 5;
+const DEVICE_SYNC_SECONDS = Number(process.env.DEVICE_SYNC_SECONDS) || 60;
 
 const LOG_NAME = 'Microsoft-Windows-PrintService/Operational';
 
@@ -86,6 +87,65 @@ async function readNewEvents(lastRecordId) {
 
 
   return Array.isArray(parsed) ? parsed : [parsed];
+}
+
+async function discoverWindowsDevices() {
+  const script = `
+    $devices = @()
+    try {
+      Get-Printer -ErrorAction Stop | ForEach-Object {
+        $devices += [pscustomobject]@{
+          key = [string]$_.Name
+          name = [string]$_.Name
+          kind = 'printer'
+          driverName = [string]$_.DriverName
+          isDefault = [bool]$_.Default
+        }
+      }
+    } catch {}
+    try {
+      $manager = New-Object -ComObject WIA.DeviceManager -ErrorAction Stop
+      foreach ($info in $manager.DeviceInfos) {
+        if ($info.Type -eq 1) {
+          $name = [string]$info.Properties.Item('Name').Value
+          $devices += [pscustomobject]@{
+            key = [string]$info.DeviceID
+            name = $name
+            kind = 'scanner'
+            driverName = 'Windows Image Acquisition (WIA)'
+            isDefault = $false
+          }
+        }
+      }
+    } catch {}
+    ConvertTo-Json -InputObject @($devices) -Compress -Depth 4
+  `;
+  const output = await runPowerShell(script);
+  if (!output) return [];
+  const parsed = JSON.parse(output);
+  return Array.isArray(parsed) ? parsed : [parsed];
+}
+
+async function syncDevices() {
+  const devices = await discoverWindowsDevices();
+  const response = await fetch(`${API_URL}/api/devices/sync`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-watcher-key': WATCHER_API_KEY,
+    },
+    body: JSON.stringify({
+      branchId: BRANCH_ID,
+      computerName: process.env.COMPUTERNAME || 'Counter computer',
+      devices,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.message || `Device sync failed (${response.status})`);
+  }
+  log(`Device inventory updated: ${devices.filter((device) => device.kind === 'printer').length} printer(s), ${devices.filter((device) => device.kind === 'scanner').length} WIA scanner(s)`);
 }
 
 function parseEvent(event) {
@@ -255,6 +315,13 @@ async function start() {
     process.exit(1);
   }
 
+  const apiUrl = new URL(API_URL);
+  const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
+  if (apiUrl.protocol !== 'https:' && !(apiUrl.protocol === 'http:' && localHosts.has(apiUrl.hostname))) {
+    console.error('Use HTTPS for a hosted API_URL. HTTP is allowed only for localhost.');
+    process.exit(1);
+  }
+
   let state = await loadState();
 
   if (!state) {
@@ -272,12 +339,23 @@ async function start() {
   }
 
   log(`Watcher running for branch ${BRANCH_ID}, checking every ${POLL_SECONDS}s, sending to ${API_URL}`);
+  let lastDeviceSync = 0;
 
   while (true) {
     try {
       await tick(state);
     } catch (error) {
       log(`Problem: ${error.message}`);
+    }
+
+    if (Date.now() - lastDeviceSync >= DEVICE_SYNC_SECONDS * 1000) {
+      try {
+        await syncDevices();
+        lastDeviceSync = Date.now();
+      } catch (error) {
+        log(`Device discovery could not sync: ${error.message}`);
+        lastDeviceSync = Date.now();
+      }
     }
 
     await sleep(POLL_SECONDS * 1000);

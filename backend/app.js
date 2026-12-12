@@ -10,6 +10,7 @@ import saleRoutes from './routes/saleRoutes.js';
 import auditRoutes from './routes/auditRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import brandingRoutes from './routes/brandingRoutes.js';
+import deviceRoutes from './routes/deviceRoutes.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -31,6 +32,7 @@ app.use('/api/sales', saleRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/branding', brandingRoutes);
+app.use('/api/devices', deviceRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
