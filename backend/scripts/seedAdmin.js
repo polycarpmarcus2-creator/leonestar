@@ -12,6 +12,11 @@ async function seedAdmin() {
     process.exit(1);
   }
 
+  if (password.length < 8) {
+    console.error('ADMIN_PASSWORD must be at least 8 characters');
+    process.exit(1);
+  }
+
   const existing = await pool.query(
     'SELECT user_id FROM users WHERE username = $1',
     [username]
@@ -25,7 +30,7 @@ async function seedAdmin() {
 
   const passwordHash = await bcrypt.hash(password, 10);
 
-
+  
   await pool.query(
     `INSERT INTO users (branch_id, full_name, username, password_hash, role)
      VALUES (NULL, $1, $2, $3, 'admin')`,
