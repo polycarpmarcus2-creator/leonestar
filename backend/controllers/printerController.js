@@ -1,0 +1,99 @@
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { AppError } from '../utils/AppError.js';
+import { parseId } from '../utils/validators.js';
+import {
+  getPrinters,
+  findPrinterById,
+  createPrinter as insertPrinter,
+  updatePrinter as changePrinter,
+} from '../models/printerModel.js';
+import { logAction } from '../models/auditModel.js';
+
+const PRINTER_TYPES = ['bw', 'color'];
+
+export const listPrinters = asyncHandler(async (req, res) => {
+  let branchId = null;
+
+  if (req.user.role === 'attendant') {
+    
+    branchId = req.user.branchId;
+  } else if (req.query.branchId) {
+    branchId = parseId(req.query.branchId, 'branchId');
+  }
+
+  const includeInactive = req.user.role === 'admin' && req.query.all === 'true';
+
+  const printers = await getPrinters({ branchId, includeInactive });
+
+  res.json({ success: true, printers });
+});
+
+export const createPrinter = asyncHandler(async (req, res) => {
+  const { branchId, name, printerType, serviceId } = req.body;
+
+  if (!name || !String(name).trim()) {
+    throw new AppError('name is required', 400);
+  }
+
+  if (!PRINTER_TYPES.includes(printerType)) {
+    throw new AppError('printerType must be bw or color', 400);
+  }
+
+  const printer = await insertPrinter({
+    branchId: parseId(branchId, 'branchId'),
+    name: String(name).trim(),
+    printerType,
+    serviceId: parseId(serviceId, 'serviceId'),
+  });
+
+  await logAction({
+    userId: req.user.id,
+    actionType: 'CREATE_PRINTER',
+    targetTable: 'printers',
+    targetId: printer.printer_id,
+    details: `${printer.name} (${printer.printer_type}) on branch ${printer.branch_id}`,
+  });
+
+  res.status(201).json({ success: true, printer });
+});
+
+export const updatePrinter = asyncHandler(async (req, res) => {
+  const printerId = parseId(req.params.id, 'printer id');
+
+  const existing = await findPrinterById(printerId);
+
+  if (!existing) {
+    throw new AppError('Printer not found', 404);
+  }
+
+  const { name, printerType, serviceId, isActive } = req.body;
+
+  if (name !== undefined && !String(name).trim()) {
+    throw new AppError('name cannot be empty', 400);
+  }
+
+  if (printerType !== undefined && !PRINTER_TYPES.includes(printerType)) {
+    throw new AppError('printerType must be bw or color', 400);
+  }
+
+  if (isActive !== undefined && typeof isActive !== 'boolean') {
+    throw new AppError('isActive must be true or false', 400);
+  }
+
+  const updated = await changePrinter(printerId, {
+    name: name !== undefined ? String(name).trim() : null,
+    printerType: printerType !== undefined ? printerType : null,
+    serviceId: serviceId !== undefined ? parseId(serviceId, 'serviceId') : null,
+    isActive: isActive !== undefined ? isActive : null,
+  });
+
+  await logAction({
+    userId: req.user.id,
+    actionType: 'UPDATE_PRINTER',
+    targetTable: 'printers',
+    targetId: printerId,
+    details: `Updated printer ${existing.name}`,
+  });
+
+  res.json({ success: true, printer: updated });
+});

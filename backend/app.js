@@ -1,0 +1,32 @@
+import express from 'express';
+import cors from 'cors';
+import authRoutes from './routes/authRoutes.js';
+import serviceRoutes from './routes/serviceRoutes.js';
+import printerRoutes from './routes/printerRoutes.js';
+import printJobRoutes from './routes/printJobRoutes.js';
+import saleRoutes from './routes/saleRoutes.js';
+import auditRoutes from './routes/auditRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
+import { notFound, errorHandler } from './middleware/errorHandler.js';
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (req, res) => {
+  res.json({ success: true, message: 'API is running' });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/services', serviceRoutes);
+app.use('/api/printers', printerRoutes);
+app.use('/api/print-jobs', printJobRoutes);
+app.use('/api/sales', saleRoutes);
+app.use('/api/audit-logs', auditRoutes);
+app.use('/api/reports', reportRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
