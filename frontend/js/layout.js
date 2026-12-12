@@ -1,4 +1,3 @@
-import { initTileGrid } from './tileGrid.js';
 import { api, getToken, saveUser, logout } from './api.js';
 import { showAlert, hideAlert } from './format.js';
 
@@ -6,6 +5,7 @@ const MAIN_LINKS = [
   { href: '/home.html', label: 'Home', icon: 'bi-house' },
   { href: '/checkout.html', label: 'Checkout', icon: 'bi-cart-check' },
   { href: '/sales.html', label: 'Sales', icon: 'bi-receipt' },
+  { href: '/assistant.html', label: 'Assistant', icon: 'bi-stars' },
 ];
 
 const ADMIN_LINKS = [
@@ -157,7 +157,6 @@ function wireNavbar(user) {
 
 
 export async function initPage({ adminOnly = false } = {}) {
-  initTileGrid();
   if (!getToken()) {
     location.replace('/login.html');
     return new Promise(() => {});

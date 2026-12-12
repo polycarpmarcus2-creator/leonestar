@@ -1,8 +1,5 @@
-import { initTileGrid } from './tileGrid.js';
 import { api, getToken, saveSession } from './api.js';
 import { showAlert, hideAlert } from './format.js';
-
-initTileGrid();
 
 if (getToken()) {
   location.replace('/home.html');
