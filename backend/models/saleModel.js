@@ -2,7 +2,7 @@ import pool from '../config/db.js';
 
 export async function getServicesByIds(db, serviceIds) {
   const result = await db.query(
-    `SELECT service_id, name, unit_price, is_active
+    `SELECT service_id, name, unit_price, is_active, price_by_printer
      FROM services
      WHERE service_id = ANY($1::int[])`,
     [serviceIds]
@@ -10,10 +10,21 @@ export async function getServicesByIds(db, serviceIds) {
   return result.rows;
 }
 
+// Each printer with the price per page of its linked service
+export async function getPrintersByIds(db, printerIds) {
+  const result = await db.query(
+    `SELECT p.printer_id, p.name, p.branch_id, p.is_active, p.service_id, s.unit_price
+     FROM printers p
+     JOIN services s ON s.service_id = p.service_id
+     WHERE p.printer_id = ANY($1::int[])`,
+    [printerIds]
+  );
+  return result.rows;
+}
 
 export async function lockPrintJobs(db, jobIds) {
   const result = await db.query(
-    `SELECT pj.job_id, pj.document_name, pj.page_count, pj.status,
+    `SELECT pj.job_id, pj.printer_id, pj.document_name, pj.page_count, pj.status,
             p.branch_id, p.service_id, s.name AS service_name, s.unit_price
      FROM print_jobs pj
      JOIN printers p ON p.printer_id = pj.printer_id
@@ -37,12 +48,13 @@ export async function insertSale(db, { branchId, userId, totalAmount }) {
 
 export async function insertSaleItem(
   db,
-  { saleId, serviceId, printJobId, quantity, unitPrice, subtotal }
+  { saleId, serviceId, printJobId, printerId, quantity, unitPrice, subtotal }
 ) {
   await db.query(
-    `INSERT INTO sale_items (sale_id, service_id, print_job_id, quantity, unit_price, subtotal)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [saleId, serviceId, printJobId, quantity, unitPrice, subtotal]
+    `INSERT INTO sale_items
+       (sale_id, service_id, print_job_id, printer_id, quantity, unit_price, subtotal)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [saleId, serviceId, printJobId, printerId, quantity, unitPrice, subtotal]
   );
 }
 
@@ -53,7 +65,6 @@ export async function insertPayment(db, { saleId, method, amount, mpesaCode }) {
     [saleId, method, amount, mpesaCode]
   );
 }
-
 
 export async function markJobsBilled(db, jobIds) {
   const result = await db.query(
@@ -103,10 +114,12 @@ export async function getSaleDetails(saleId) {
 
   const itemsResult = await pool.query(
     `SELECT si.item_id, si.service_id, sv.name AS service_name, si.print_job_id,
-            pj.document_name, si.quantity, si.unit_price, si.subtotal
+            pj.document_name, si.printer_id, pr.name AS printer_name,
+            si.quantity, si.unit_price, si.subtotal
      FROM sale_items si
      JOIN services sv ON sv.service_id = si.service_id
      LEFT JOIN print_jobs pj ON pj.job_id = si.print_job_id
+     LEFT JOIN printers pr ON pr.printer_id = si.printer_id
      WHERE si.sale_id = $1
      ORDER BY si.item_id`,
     [saleId]
@@ -127,7 +140,6 @@ export async function getSaleDetails(saleId) {
   };
 }
 
-
 export async function markSaleVoided(db, saleId) {
   const result = await db.query(
     `UPDATE sales
@@ -138,7 +150,6 @@ export async function markSaleVoided(db, saleId) {
   );
   return result.rows[0];
 }
-
 
 export async function releasePrintJobs(db, saleId) {
   const released = await db.query(

@@ -2,7 +2,7 @@ import pool from '../config/db.js';
 
 export async function getServices(includeInactive = false) {
   const result = await pool.query(
-    `SELECT service_id, name, category, unit_price, is_active
+    `SELECT service_id, name, category, unit_price, is_active, price_by_printer
      FROM services
      WHERE ($1 = TRUE OR is_active = TRUE)
      ORDER BY category, name`,
@@ -13,7 +13,7 @@ export async function getServices(includeInactive = false) {
 
 export async function findServiceById(serviceId) {
   const result = await pool.query(
-    `SELECT service_id, name, category, unit_price, is_active
+    `SELECT service_id, name, category, unit_price, is_active, price_by_printer
      FROM services
      WHERE service_id = $1`,
     [serviceId]
@@ -21,26 +21,30 @@ export async function findServiceById(serviceId) {
   return result.rows[0];
 }
 
-export async function createService({ name, category, unitPrice }) {
+export async function createService({ name, category, unitPrice, priceByPrinter }) {
   const result = await pool.query(
-    `INSERT INTO services (name, category, unit_price)
-     VALUES ($1, $2, $3)
-     RETURNING service_id, name, category, unit_price, is_active`,
-    [name, category, unitPrice]
+    `INSERT INTO services (name, category, unit_price, price_by_printer)
+     VALUES ($1, $2, $3, $4)
+     RETURNING service_id, name, category, unit_price, is_active, price_by_printer`,
+    [name, category, unitPrice, priceByPrinter]
   );
   return result.rows[0];
 }
 
-export async function updateService(serviceId, { name, category, unitPrice, isActive }) {
+export async function updateService(
+  serviceId,
+  { name, category, unitPrice, isActive, priceByPrinter }
+) {
   const result = await pool.query(
     `UPDATE services
      SET name = COALESCE($1, name),
          category = COALESCE($2, category),
          unit_price = COALESCE($3, unit_price),
-         is_active = COALESCE($4, is_active)
-     WHERE service_id = $5
-     RETURNING service_id, name, category, unit_price, is_active`,
-    [name, category, unitPrice, isActive, serviceId]
+         is_active = COALESCE($4, is_active),
+         price_by_printer = COALESCE($5, price_by_printer)
+     WHERE service_id = $6
+     RETURNING service_id, name, category, unit_price, is_active, price_by_printer`,
+    [name, category, unitPrice, isActive, priceByPrinter, serviceId]
   );
   return result.rows[0];
 }

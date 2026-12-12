@@ -5,6 +5,7 @@ import { toCents, toMoney } from '../utils/money.js';
 import { withTransaction } from '../utils/transaction.js';
 import {
   getServicesByIds,
+  getPrintersByIds,
   lockPrintJobs,
   insertSale,
   insertSaleItem,
@@ -33,7 +34,6 @@ function resolveBranchId(req) {
     return req.user.branchId;
   }
 
-  
   return parseId(req.body.branchId, 'branchId');
 }
 
@@ -59,8 +59,11 @@ function readItems(value) {
       throw new AppError(`quantity cannot be more than ${MAX_QUANTITY}`, 400);
     }
 
+    const hasPrinter = item.printerId !== undefined && item.printerId !== null;
+
     return {
       serviceId: parseId(item.serviceId, 'serviceId'),
+      printerId: hasPrinter ? parseId(item.printerId, 'printerId') : null,
       quantity,
     };
   });
@@ -145,12 +148,19 @@ export const createSale = asyncHandler(async (req, res) => {
   const saleId = await withTransaction(async (client) => {
     const lines = [];
 
-
     const serviceIds = [...new Set(items.map((item) => item.serviceId))];
 
     if (serviceIds.length > 0) {
       const services = await getServicesByIds(client, serviceIds);
       const serviceById = new Map(services.map((service) => [service.service_id, service]));
+
+      // Load every printer that was picked, once
+      const printerIds = [
+        ...new Set(items.filter((item) => item.printerId).map((item) => item.printerId)),
+      ];
+
+      const printers = printerIds.length > 0 ? await getPrintersByIds(client, printerIds) : [];
+      const printerById = new Map(printers.map((printer) => [printer.printer_id, printer]));
 
       for (const item of items) {
         const service = serviceById.get(item.serviceId);
@@ -163,11 +173,43 @@ export const createSale = asyncHandler(async (req, res) => {
           throw new AppError(`${service.name} is switched off`, 400);
         }
 
-        const unitCents = toCents(service.unit_price);
+        let unitCents;
+        let printerId = null;
+
+        if (service.price_by_printer) {
+          // The price per page comes from the chosen printer
+          if (!item.printerId) {
+            throw new AppError(`${service.name} needs a printer`, 400);
+          }
+
+          const printer = printerById.get(item.printerId);
+
+          if (!printer) {
+            throw new AppError(`Printer ${item.printerId} does not exist`, 400);
+          }
+
+          if (!printer.is_active) {
+            throw new AppError(`${printer.name} is switched off`, 400);
+          }
+
+          if (printer.branch_id !== branchId) {
+            throw new AppError(`${printer.name} belongs to another branch`, 400);
+          }
+
+          unitCents = toCents(printer.unit_price);
+          printerId = printer.printer_id;
+        } else {
+          if (item.printerId) {
+            throw new AppError(`${service.name} does not use a printer`, 400);
+          }
+
+          unitCents = toCents(service.unit_price);
+        }
 
         lines.push({
           serviceId: service.service_id,
           printJobId: null,
+          printerId,
           quantity: item.quantity,
           unitCents,
           subtotalCents: unitCents * item.quantity,
@@ -197,6 +239,7 @@ export const createSale = asyncHandler(async (req, res) => {
         lines.push({
           serviceId: job.service_id,
           printJobId: job.job_id,
+          printerId: job.printer_id,
           quantity: job.page_count,
           unitCents,
           subtotalCents: unitCents * job.page_count,
@@ -230,6 +273,7 @@ export const createSale = asyncHandler(async (req, res) => {
         saleId: sale.sale_id,
         serviceId: line.serviceId,
         printJobId: line.printJobId,
+        printerId: line.printerId,
         quantity: line.quantity,
         unitPrice: toMoney(line.unitCents),
         subtotal: toMoney(line.subtotalCents),
