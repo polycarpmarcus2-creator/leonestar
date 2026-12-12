@@ -47,7 +47,7 @@ export function initTileGrid() {
         const dx = (x * CELL + CELL / 2 - event.clientX) / CELL;
         const dy = (y * CELL + CELL / 2 - event.clientY) / CELL;
         tile.style.setProperty('--rx', `${Math.max(-18, Math.min(18, dy * -9))}deg`);
-        tile.style.setProperty('--ry', `${Math.max(-18, Math.min(18, dx * 9)}deg`);
+                tile.style.setProperty('--ry', `${Math.max(-18, Math.min(18, dx * 9))}deg`);
         tile.style.setProperty('--lift', `${Math.max(1, 7 - Math.hypot(dx, dy) * 2)}px`);
         tile.classList.add('is-active');
         active.add(tile);
@@ -63,3 +63,4 @@ export function initTileGrid() {
     resizeTimer = setTimeout(() => { resetActive(); build(); }, 120);
   }, { passive: true });
 }
+
