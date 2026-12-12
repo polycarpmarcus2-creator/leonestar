@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#102a29" />
+    <title>New sale · Leonestar Cyber</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <div id="navbar"></div>
+    <main class="container dashboard page-enter">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">POINT OF SALE</div>
+          <h1 class="h2 mb-1">New sale</h1>
+          <p class="text-muted mb-0">
+            Add services or unbilled print jobs, then record payment.
+          </p>
+        </div>
+        <a class="btn btn-soft" href="/sales.html"
+          ><i class="bi bi-clock-history me-2"></i>Recent sales</a
+        >
+      </div>
+      <div id="checkoutAlert" class="alert d-none" role="alert"></div>
+      <div class="row g-4 align-items-start">
+        <div class="col-lg-7">
+          <section class="card p-3 p-md-4 mb-3">
+            <div class="section-head">
+              <div>
+                <div class="eyebrow">01 / LOCATION</div>
+                <h2 class="h5 section-title mb-0">Sale details</h2>
+              </div>
+            </div>
+            <div class="mt-3" id="branchWrap">
+              <label class="form-label" for="branchSelect">Branch</label
+              ><select class="form-select" id="branchSelect"></select>
+            </div>
+          </section>
+          <section class="card p-3 p-md-4 mb-3">
+            <div class="section-head">
+              <div>
+                <div class="eyebrow">02 / SERVICES</div>
+                <h2 class="h5 section-title mb-0">Add a service</h2>
+              </div>
+            </div>
+            <div id="serviceList" class="service-picker mt-3">
+              <div class="loading"></div>
+            </div>
+          </section>
+          <section class="card p-3 p-md-4">
+            <div class="d-flex justify-content-between align-items-start gap-3">
+              <div>
+                <div class="eyebrow">03 / PRINT QUEUE</div>
+                <h2 class="h5 section-title mb-1">Unbilled print jobs</h2>
+                <p class="small text-muted mb-0">
+                  Select jobs detected by the print watcher.
+                </p>
+              </div>
+              <button
+                class="btn btn-sm btn-soft"
+                id="refreshJobs"
+                type="button"
+              >
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+              </button>
+            </div>
+            <div id="jobList" class="job-list mt-3"></div>
+          </section>
+        </div>
+        <div class="col-lg-5">
+          <section class="card checkout-summary p-3 p-md-4">
+            <div class="eyebrow">SALE SUMMARY</div>
+            <h2 class="h5 section-title mt-1">Review and pay</h2>
+            <div id="cartLines" class="cart-lines">
+              <div class="empty-state">Your sale items will appear here.</div>
+            </div>
+            <div class="summary-total">
+              <span>Total due</span><strong id="saleTotal">KSh 0.00</strong>
+            </div>
+            <div class="payment-block">
+              <div class="d-flex justify-content-between align-items-center">
+                <label class="form-label mb-0" for="paymentMethod"
+                  >Payment method</label
+                ><span class="small text-muted">Split payment supported</span>
+              </div>
+              <div id="payments" class="mt-2"></div>
+              <button
+                class="btn btn-sm btn-soft mt-2"
+                id="addPayment"
+                type="button"
+              >
+                <i class="bi bi-plus-lg me-1"></i>Add payment method
+              </button>
+            </div>
+            <button
+              class="btn btn-primary w-100 mt-4"
+              id="completeSale"
+              type="button"
+            >
+              <i class="bi bi-check2-circle me-2"></i>Complete sale
+            </button>
+            <p class="small text-muted text-center mt-3 mb-0">
+              <i class="bi bi-shield-check me-1"></i>Payment must match the sale
+              total.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="/js/checkout.js"></script>
+  </body>
+</html>
