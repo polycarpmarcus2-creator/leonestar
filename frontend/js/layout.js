@@ -1,3 +1,4 @@
+import { initTileGrid } from './tileGrid.js';
 import { api, getToken, saveUser, logout } from './api.js';
 import { showAlert, hideAlert } from './format.js';
 
@@ -156,6 +157,7 @@ function wireNavbar(user) {
 
 
 export async function initPage({ adminOnly = false } = {}) {
+  initTileGrid();
   if (!getToken()) {
     location.replace('/login.html');
     return new Promise(() => {});
@@ -194,5 +196,6 @@ export async function initPage({ adminOnly = false } = {}) {
 
   return user;
 }
+
 
 
