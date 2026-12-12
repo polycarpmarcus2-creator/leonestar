@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import authRoutes from './routes/authRoutes.js';
+import staffRoutes from './routes/staffRoutes.js';
+import branchRoutes from './routes/branchRoutes.js';
 import serviceRoutes from './routes/serviceRoutes.js';
 import printerRoutes from './routes/printerRoutes.js';
 import printJobRoutes from './routes/printJobRoutes.js';
@@ -19,6 +21,8 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/staff', staffRoutes);
+app.use('/api/branches', branchRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/printers', printerRoutes);
 app.use('/api/print-jobs', printJobRoutes);

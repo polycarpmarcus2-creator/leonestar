@@ -5,8 +5,12 @@ import { AppError } from '../utils/AppError.js';
 import {
   findUserByUsername,
   findUserById,
+  findUserWithHashById,
   createUser,
+  updatePasswordHash,
 } from '../models/userModel.js';
+import { logAction } from '../models/auditModel.js';
+import { checkNewPassword } from './staffController.js';
 
 function createToken(user) {
   return jwt.sign(
@@ -25,6 +29,7 @@ export const login = asyncHandler(async (req, res) => {
 
   const user = await findUserByUsername(String(username).trim());
 
+ 
   if (!user || !(await bcrypt.compare(String(password), user.password_hash))) {
     throw new AppError('Wrong username or password', 401);
   }
@@ -69,24 +74,64 @@ export const createStaff = asyncHandler(async (req, res) => {
     throw new AppError('Role must be admin or attendant', 400);
   }
 
-  if (String(password).length < 8) {
-    throw new AppError('Password must be at least 8 characters', 400);
-  }
+  const checkedPassword = checkNewPassword(password);
 
 
   if (role === 'attendant' && !branchId) {
     throw new AppError('An attendant needs a branchId', 400);
   }
 
-  const passwordHash = await bcrypt.hash(String(password), 10);
+  const passwordHash = await bcrypt.hash(checkedPassword, 10);
 
   const user = await createUser({
-    branchId: branchId || null,
+    branchId: role === 'admin' ? null : branchId,
     fullName: String(fullName).trim(),
     username: String(username).trim(),
     passwordHash,
     role,
   });
 
+  await logAction({
+    userId: req.user.id,
+    actionType: 'CREATE_STAFF',
+    targetTable: 'users',
+    targetId: user.user_id,
+    details: `${user.username} (${user.role})`,
+  });
+
   res.status(201).json({ success: true, user });
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    throw new AppError('currentPassword and newPassword are required', 400);
+  }
+
+  const user = await findUserWithHashById(req.user.id);
+
+  if (!user || !(await bcrypt.compare(String(currentPassword), user.password_hash))) {
+    throw new AppError('Your current password is wrong', 401);
+  }
+
+  const password = checkNewPassword(newPassword);
+
+  if (password === String(currentPassword)) {
+    throw new AppError('The new password must be different from the current one', 400);
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  await updatePasswordHash(req.user.id, passwordHash);
+
+  await logAction({
+    userId: req.user.id,
+    actionType: 'CHANGE_PASSWORD',
+    targetTable: 'users',
+    targetId: req.user.id,
+    details: 'Changed own password',
+  });
+
+  res.json({ success: true, message: 'Password changed' });
 });

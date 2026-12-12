@@ -1,7 +1,8 @@
 import jwt from 'jsonwebtoken';
 import { AppError } from '../utils/AppError.js';
+import { findUserById } from '../models/userModel.js';
 
-export function authenticate(req, res, next) {
+export async function authenticate(req, res, next) {
   const header = req.headers.authorization;
 
   if (!header || !header.startsWith('Bearer ')) {
@@ -10,15 +11,30 @@ export function authenticate(req, res, next) {
 
   const token = header.split(' ')[1];
 
+  let decoded;
+
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (error) {
+    return next(new AppError('Invalid or expired token', 401));
+  }
+
+  try {
+
+    const user = await findUserById(decoded.id);
+
+    if (!user || !user.is_active) {
+      return next(new AppError('Account not found or disabled', 401));
+    }
+
     req.user = {
-      id: decoded.id,
-      role: decoded.role,
-      branchId: decoded.branchId,
+      id: user.user_id,
+      role: user.role,
+      branchId: user.branch_id,
     };
+
     next();
   } catch (error) {
-    next(new AppError('Invalid or expired token', 401));
+    next(error);
   }
 }
