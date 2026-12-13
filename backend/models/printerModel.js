@@ -29,11 +29,11 @@ export async function createPrinter({ branchId, name, windowsPrinterName = name,
   const result = await pool.query(
     `INSERT INTO printers (branch_id, name, printer_type, service_id, windows_printer_name, is_receipt_default)
      VALUES ($1, $2, $3, $4, $5,
-       CASE WHEN $3='receipt' THEN NOT EXISTS (
+       CASE WHEN $6=TRUE THEN NOT EXISTS (
          SELECT 1 FROM printers WHERE branch_id=$1 AND printer_type='receipt' AND is_receipt_default=TRUE
        ) ELSE FALSE END)
      RETURNING printer_id, branch_id, name, printer_type, service_id, is_active, is_receipt_default`,
-    [branchId, name, printerType, serviceId, windowsPrinterName]
+    [branchId, name, printerType, serviceId, windowsPrinterName, printerType === 'receipt']
   );
   return result.rows[0];
 }
