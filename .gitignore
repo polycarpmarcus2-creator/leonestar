@@ -1,4 +1,9 @@
 node_modules
 .env
 watcher/rejected.log
+watcher/state.json
+watcher/state.json.tmp
+watcher/print-jobs/
 .env.*
+!.env.example
+!watcher/.env.example

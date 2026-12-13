@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { readFile, writeFile, rename, appendFile } from 'node:fs/promises';
+import { readFile, writeFile, rename, appendFile, mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { print } from 'pdf-to-printer';
 
 const execFileAsync = promisify(execFile);
 
@@ -151,6 +152,50 @@ async function syncDevices() {
   const printers = devices.filter((device) => device.kind === 'printer');
   const online = printers.filter((device) => device.workOffline === false && [3, 4, 5].includes(device.printerStatus)).length;
   log(`Device status updated: ${online}/${printers.length} printer(s) reporting ready; ${devices.filter((device) => device.kind === 'scanner').length} WIA scanner(s) found`);
+}
+
+async function processQueuedPrint() {
+  const response = await fetch(`${API_URL}/api/print-jobs/dispatch/next`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-watcher-key': WATCHER_API_KEY },
+    body: JSON.stringify({ branchId: BRANCH_ID }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error(`Print queue poll failed (${response.status})`);
+  const { job } = await response.json();
+  if (!job) return;
+
+  const workingDir = path.join(here, 'print-jobs');
+  const filePath = path.join(workingDir, `POSDISPATCH-${job.dispatch_id}.pdf`);
+  await mkdir(workingDir, { recursive: true });
+  try {
+    await writeFile(filePath, Buffer.from(job.document_data, 'base64'));
+    await print(filePath, {
+      printer: job.printer_name,
+      pages: job.page_range || undefined,
+      copies: job.copies,
+      monochrome: job.printer_type === 'bw',
+      silent: true,
+      printDialog: false,
+    });
+    await reportDispatch(job.dispatch_id, true);
+    log(`Submitted POS dispatch ${job.dispatch_id} to ${job.printer_name}; waiting for spooler confirmation`);
+  } catch (error) {
+    await reportDispatch(job.dispatch_id, false, error.message).catch(() => {});
+    log(`Print dispatch ${job.dispatch_id} failed: ${error.message}`);
+  } finally {
+    await rm(filePath, { force: true }).catch(() => {});
+  }
+}
+
+async function reportDispatch(dispatchId, success, reason = '') {
+  const response = await fetch(`${API_URL}/api/print-jobs/dispatch/${dispatchId}/result`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-watcher-key': WATCHER_API_KEY },
+    body: JSON.stringify({ success, reason }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error(`Print result report failed (${response.status})`);
 }
 
 function parseEvent(event) {
@@ -349,6 +394,7 @@ async function start() {
   while (true) {
     try {
       await tick(state);
+      await processQueuedPrint();
     } catch (error) {
       log(`Problem: ${error.message}`);
     }

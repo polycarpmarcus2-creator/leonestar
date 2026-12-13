@@ -6,6 +6,7 @@ const MAIN_LINKS = [
   { href: '/checkout.html', label: 'Checkout', icon: 'bi-cart-check' },
   { href: '/sales.html', label: 'Sales', icon: 'bi-receipt' },
   { href: '/assistant.html', label: 'Assistant', icon: 'bi-stars' },
+  { href: '/print.html', label: 'Print', icon: 'bi-printer' },
 ];
 
 const ADMIN_LINKS = [

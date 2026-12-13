@@ -1,6 +1,6 @@
 const TOKEN_KEY = 'leonestar_token';
 const USER_KEY = 'leonestar_user';
-const API_BASE =
+export const API_BASE =
   window.LEONESTAR_API_URL ||
   (location.port === '5500'
     ? 'http://localhost:5000'
