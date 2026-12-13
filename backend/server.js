@@ -12,9 +12,10 @@ async function start() {
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
-  } catch (error) {
-    console.error('Could not connect to the database:', error.message);
-    process.exit(1);
+  }catch (error) {
+  console.error('Could not connect to the database:', error.message, error.code || error);
+  process.exit(1);
+
   }
 }
 
