@@ -1,6 +1,10 @@
 const TOKEN_KEY = 'leonestar_token';
 const USER_KEY = 'leonestar_user';
-const API_BASE = window.LEONESTAR_API_URL || (location.port === '5500' ? 'http://localhost:5000' : '');
+const API_BASE =
+  window.LEONESTAR_API_URL ||
+  (location.port === '5500'
+    ? 'http://localhost:5000'
+    : 'https://leonestar-backend.onrender.com');
 
 
 const NO_AUTO_LOGOUT = ['/auth/login', '/auth/change-password'];
