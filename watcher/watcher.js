@@ -36,14 +36,17 @@ function sleep(milliseconds) {
 
 async function runPowerShell(script) {
   const fullScript = '$ProgressPreference = "SilentlyContinue"; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; ' + script;
-
-  const { stdout } = await execFileAsync(
-    'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(fullScript, 'utf16le').toString('base64')],
-    { maxBuffer: 20 * 1024 * 1024, windowsHide: true }
-  );
-
-  return stdout.trim();
+  try {
+    const { stdout } = await execFileAsync(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(fullScript, 'utf16le').toString('base64')],
+      { maxBuffer: 20 * 1024 * 1024, windowsHide: true }
+    );
+    return stdout.trim();
+  } catch (error) {
+    const details = String(error.stderr || '').trim();
+    throw new Error(details || `PowerShell exited with code ${error.code ?? 'unknown'}`);
+  }
 }
 
 async function getLatestRecordId() {
@@ -67,9 +70,13 @@ async function getLatestRecordId() {
 async function readNewEvents(lastRecordId) {
   const script = `
     try {
-      Get-WinEvent -LogName '${LOG_NAME}' -FilterXPath '*[System[(EventID=307) and (EventRecordID>${lastRecordId})]]' -ErrorAction SilentlyContinue |
-        Select-Object RecordId, @{Name='Time';Expression={$_.TimeCreated.ToString('yyyy-MM-ddTHH:mm:ss.fffzzz')}}, Message |
-        ConvertTo-Json -Compress
+      $events = @(
+        Get-WinEvent -FilterHashtable @{ LogName='${LOG_NAME}'; Id=307 } -ErrorAction SilentlyContinue |
+          Where-Object { $_.RecordId -gt ${lastRecordId} } |
+          Sort-Object RecordId |
+          Select-Object RecordId, @{Name='Time';Expression={$_.TimeCreated.ToString('yyyy-MM-ddTHH:mm:ss.fffzzz')}}, Message
+      )
+      if ($events.Count -gt 0) { ConvertTo-Json -InputObject $events -Compress }
     } catch {
       if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') {
         [Console]::Error.WriteLine($_.Exception.Message)
