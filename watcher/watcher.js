@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { readFile, writeFile, rename, appendFile, mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { print } from 'pdf-to-printer';
+import pkg from 'pdf-to-printer'; const { print } = pkg;
 
 const execFileAsync = promisify(execFile);
 
@@ -39,7 +39,7 @@ async function runPowerShell(script) {
 
   const { stdout } = await execFileAsync(
     'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', fullScript],
+    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(fullScript, 'utf16le').toString('base64')],
     { maxBuffer: 20 * 1024 * 1024, windowsHide: true }
   );
 
