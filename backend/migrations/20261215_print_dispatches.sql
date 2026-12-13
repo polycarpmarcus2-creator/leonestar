@@ -46,3 +46,14 @@ END $$;
 
 CREATE INDEX IF NOT EXISTS idx_print_dispatches_queue
   ON print_dispatches (branch_id, status, created_at);
+
+-- Add dedicated receipt printers and dispatch receipt tickets through the watcher.
+ALTER TABLE printers ALTER COLUMN service_id DROP NOT NULL;
+ALTER TABLE printers DROP CONSTRAINT IF EXISTS printers_printer_type_check;
+ALTER TABLE printers ADD CONSTRAINT printers_printer_type_check
+  CHECK (printer_type IN ('bw', 'color', 'receipt'));
+
+ALTER TABLE print_dispatches ALTER COLUMN service_id DROP NOT NULL;
+ALTER TABLE print_dispatches ADD COLUMN IF NOT EXISTS dispatch_type VARCHAR(20) NOT NULL DEFAULT 'document'
+  CHECK (dispatch_type IN ('document', 'receipt'));
+ALTER TABLE print_dispatches ADD COLUMN IF NOT EXISTS sale_id INTEGER REFERENCES sales(sale_id);

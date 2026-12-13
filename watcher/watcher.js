@@ -166,7 +166,8 @@ async function processQueuedPrint() {
   if (!job) return;
 
   const workingDir = path.join(here, 'print-jobs');
-  const filePath = path.join(workingDir, `POSDISPATCH-${job.dispatch_id}.pdf`);
+  const prefix = job.dispatch_type === 'receipt' ? 'POSRECEIPT' : 'POSDISPATCH';
+  const filePath = path.join(workingDir, `${prefix}-${job.dispatch_id}.pdf`);
   await mkdir(workingDir, { recursive: true });
   try {
     await writeFile(filePath, Buffer.from(job.document_data, 'base64'));

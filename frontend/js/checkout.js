@@ -69,6 +69,6 @@ byId('completeSale').addEventListener('click', async () => {
     const data = await api('/sales', { method: 'POST', body });
     const saleId = data.sale?.sale_id;
     showAlert('checkoutAlert', `Sale #${saleId} completed. Opening receipt…`, 'success');
-    location.href = `/receipt.html?id=${saleId}`;
+    location.href = `/receipt.html?id=${saleId}&autoPrint=1`;
   } catch (error) { showAlert('checkoutAlert', error.message); button.disabled = false; button.innerHTML = '<i class="bi bi-check2-circle me-2"></i>Complete sale'; }
 });

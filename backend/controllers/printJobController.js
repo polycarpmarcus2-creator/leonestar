@@ -10,7 +10,7 @@ import {
   findPrintJobByDispatch,
 } from '../models/printJobModel.js';
 import { logAction } from '../models/auditModel.js';
-import { matchSpoolerDispatch, getDispatchForEvent } from '../models/printDispatchModel.js';
+import { matchSpoolerDispatch, getDispatchForEvent, completeReceiptDispatch } from '../models/printDispatchModel.js';
 
 const STATUS_FILTERS = ['unbilled', 'billed', 'spoiled', 'all'];
 
@@ -51,7 +51,13 @@ export const ingestPrintJob = asyncHandler(async (req, res) => {
   }
 
   const dispatchId = String(documentName || '').match(/^POSDISPATCH-(\d+)\.pdf$/i)?.[1] || null;
-  const dispatch = dispatchId ? await getDispatchForEvent(dispatchId) : null;
+  const receiptDispatchId = String(documentName || '').match(/^POSRECEIPT-(\d+)\.pdf$/i)?.[1] || null;
+  const dispatch = dispatchId ? await getDispatchForEvent(dispatchId) : receiptDispatchId ? await getDispatchForEvent(receiptDispatchId) : null;
+  if (receiptDispatchId && dispatch?.dispatch_type === 'receipt') {
+    const completed = await completeReceiptDispatch(receiptDispatchId, jobNumber, printer.printer_id);
+    if (!completed) throw new AppError('Receipt print request is no longer active', 409);
+    return res.json({ success: true, receiptPrinted: true });
+  }
   const job = await insertPrintJob({
     printerId: printer.printer_id,
     windowsJobId: jobNumber,

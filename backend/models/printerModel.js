@@ -2,11 +2,11 @@ import pool from '../config/db.js';
 
 export async function getPrinters({ branchId = null, includeInactive = false }) {
   const result = await pool.query(
-    `SELECT p.printer_id, p.branch_id, p.name, p.printer_type, p.is_active,
+    `SELECT p.printer_id, p.branch_id, p.name, p.printer_type, p.is_active, p.is_receipt_default,
             p.windows_printer_name, p.is_online, p.last_seen_at,
             p.service_id, s.name AS service_name, s.unit_price
      FROM printers p
-     JOIN services s ON s.service_id = p.service_id
+     LEFT JOIN services s ON s.service_id = p.service_id
      WHERE ($1::int IS NULL OR p.branch_id = $1)
        AND ($2 = TRUE OR p.is_active = TRUE)
      ORDER BY p.printer_id`,
@@ -25,14 +25,42 @@ export async function findPrinterById(printerId) {
   return result.rows[0];
 }
 
-export async function createPrinter({ branchId, name, windowsPrinterName = name, printerType, serviceId }) {
+export async function createPrinter({ branchId, name, windowsPrinterName = name, printerType, serviceId = null }) {
   const result = await pool.query(
-    `INSERT INTO printers (branch_id, name, printer_type, service_id, windows_printer_name)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING printer_id, branch_id, name, printer_type, service_id, is_active`,
+    `INSERT INTO printers (branch_id, name, printer_type, service_id, windows_printer_name, is_receipt_default)
+     VALUES ($1, $2, $3, $4, $5,
+       CASE WHEN $3='receipt' THEN NOT EXISTS (
+         SELECT 1 FROM printers WHERE branch_id=$1 AND printer_type='receipt' AND is_receipt_default=TRUE
+       ) ELSE FALSE END)
+     RETURNING printer_id, branch_id, name, printer_type, service_id, is_active, is_receipt_default`,
     [branchId, name, printerType, serviceId, windowsPrinterName]
   );
   return result.rows[0];
+}
+
+export async function setDefaultReceiptPrinter(printerId) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const found = await client.query(
+      `SELECT branch_id FROM printers WHERE printer_id=$1 AND printer_type='receipt' AND is_active=TRUE FOR UPDATE`,
+      [printerId]
+    );
+    if (!found.rows[0]) { await client.query('ROLLBACK'); return null; }
+    const branchId = found.rows[0].branch_id;
+    await client.query(
+      `UPDATE printers SET is_receipt_default=FALSE WHERE branch_id=$1 AND printer_type='receipt'`, [branchId]
+    );
+    const updated = await client.query(
+      `UPDATE printers SET is_receipt_default=TRUE WHERE printer_id=$1
+       RETURNING printer_id, branch_id, name, is_receipt_default`, [printerId]
+    );
+    await client.query('COMMIT');
+    return updated.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
 }
 
 export async function updatePrinter(printerId, { name, printerType, serviceId, isActive }) {
@@ -40,7 +68,8 @@ export async function updatePrinter(printerId, { name, printerType, serviceId, i
     `UPDATE printers
      SET name = COALESCE($1, name),
          printer_type = COALESCE($2, printer_type),
-         service_id = COALESCE($3, service_id),
+         service_id = CASE WHEN $2 = 'receipt' THEN NULL ELSE COALESCE($3, service_id) END,
+         is_receipt_default = CASE WHEN $2 IS NOT NULL AND $2 <> 'receipt' THEN FALSE ELSE is_receipt_default END,
          is_active = COALESCE($4, is_active)
      WHERE printer_id = $5
      RETURNING printer_id, branch_id, name, printer_type, service_id, is_active`,

@@ -5,12 +5,13 @@ export async function createDispatch(data) {
   const result = await pool.query(
     `INSERT INTO print_dispatches
        (branch_id, printer_id, service_id, created_by, original_name, mime_type, page_count,
-        copies, page_range, unit_price, total_amount, document_data)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        copies, page_range, unit_price, total_amount, document_data, dispatch_type, sale_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
      RETURNING dispatch_id, branch_id, printer_id, original_name, page_count, copies,
                page_range, unit_price, total_amount, status, created_at`,
     [data.branchId, data.printerId, data.serviceId, data.userId, data.name, data.mimeType,
-      data.pageCount, data.copies, data.pageRange, data.unitPrice, data.totalAmount, data.buffer]
+      data.pageCount, data.copies, data.pageRange, data.unitPrice, data.totalAmount, data.buffer,
+      data.dispatchType || 'document', data.saleId || null]
   );
   return result.rows[0];
 }
@@ -32,7 +33,7 @@ export async function claimDispatch(branchId) {
     await client.query('BEGIN');
     const selected = await client.query(
       `SELECT d.dispatch_id, d.original_name, d.page_count, d.copies, d.page_range,
-              d.document_data, COALESCE(p.windows_printer_name,p.name) AS printer_name, p.printer_type
+              d.document_data, d.dispatch_type, COALESCE(p.windows_printer_name,p.name) AS printer_name, p.printer_type
        FROM print_dispatches d JOIN printers p ON p.printer_id = d.printer_id
        WHERE d.branch_id = $1 AND d.status = 'queued'
        ORDER BY d.created_at LIMIT 1 FOR UPDATE OF d SKIP LOCKED`, [branchId]
@@ -48,8 +49,21 @@ export async function claimDispatch(branchId) {
 
 export async function getDispatchForEvent(dispatchId) {
   const result = await pool.query(
-    'SELECT dispatch_id, original_name FROM print_dispatches WHERE dispatch_id=$1', [dispatchId]
+    'SELECT dispatch_id, original_name, dispatch_type, sale_id FROM print_dispatches WHERE dispatch_id=$1', [dispatchId]
   );
+  return result.rows[0];
+}
+
+export async function completeReceiptDispatch(dispatchId, windowsJobId, printerId) {
+  const result = await pool.query(
+    `UPDATE print_dispatches SET status='completed', completed_at=NOW(), windows_job_id=$2,
+         document_data=NULL
+     WHERE dispatch_id=$1 AND printer_id=$3 AND dispatch_type='receipt' AND status IN ('printing','submitted')
+     RETURNING sale_id`, [dispatchId, windowsJobId, printerId]
+  );
+  if (result.rows[0]?.sale_id) {
+    await pool.query('UPDATE sales SET receipt_printed=TRUE WHERE sale_id=$1', [result.rows[0].sale_id]);
+  }
   return result.rows[0];
 }
 

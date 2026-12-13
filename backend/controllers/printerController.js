@@ -6,10 +6,11 @@ import {
   findPrinterById,
   createPrinter as insertPrinter,
   updatePrinter as changePrinter,
+  setDefaultReceiptPrinter,
 } from '../models/printerModel.js';
 import { logAction } from '../models/auditModel.js';
 
-const PRINTER_TYPES = ['bw', 'color'];
+const PRINTER_TYPES = ['bw', 'color', 'receipt'];
 
 export const listPrinters = asyncHandler(async (req, res) => {
   let branchId = null;
@@ -40,15 +41,16 @@ export const createPrinter = asyncHandler(async (req, res) => {
   }
 
   if (!PRINTER_TYPES.includes(printerType)) {
-    throw new AppError('printerType must be bw or color', 400);
+    throw new AppError('printerType must be bw, color, or receipt', 400);
   }
+  const parsedServiceId = printerType === 'receipt' ? null : parseId(serviceId, 'serviceId');
 
   const printer = await insertPrinter({
     branchId: parseId(branchId, 'branchId'),
     name: String(name).trim(),
     windowsPrinterName: windowsPrinterName ? String(windowsPrinterName).trim() : String(name).trim(),
     printerType,
-    serviceId: parseId(serviceId, 'serviceId'),
+    serviceId: parsedServiceId,
   });
 
   await logAction({
@@ -78,7 +80,7 @@ export const updatePrinter = asyncHandler(async (req, res) => {
   }
 
   if (printerType !== undefined && !PRINTER_TYPES.includes(printerType)) {
-    throw new AppError('printerType must be bw or color', 400);
+    throw new AppError('printerType must be bw, color, or receipt', 400);
   }
 
   if (isActive !== undefined && typeof isActive !== 'boolean') {
@@ -88,7 +90,7 @@ export const updatePrinter = asyncHandler(async (req, res) => {
   const updated = await changePrinter(printerId, {
     name: name !== undefined ? String(name).trim() : null,
     printerType: printerType !== undefined ? printerType : null,
-    serviceId: serviceId !== undefined ? parseId(serviceId, 'serviceId') : null,
+    serviceId: printerType === 'receipt' ? null : serviceId !== undefined ? parseId(serviceId, 'serviceId') : null,
     isActive: isActive !== undefined ? isActive : null,
   });
 
@@ -101,4 +103,18 @@ export const updatePrinter = asyncHandler(async (req, res) => {
   });
 
   res.json({ success: true, printer: updated });
+});
+
+export const makeDefaultReceiptPrinter = asyncHandler(async (req, res) => {
+  const printerId = parseId(req.params.id, 'printer id');
+  const printer = await setDefaultReceiptPrinter(printerId);
+  if (!printer) throw new AppError('Select an active receipt printer first', 400);
+  await logAction({
+    userId: req.user.id,
+    actionType: 'SET_DEFAULT_RECEIPT_PRINTER',
+    targetTable: 'printers',
+    targetId: printerId,
+    details: `${printer.name} is the automatic receipt printer for branch ${printer.branch_id}`,
+  });
+  res.json({ success: true, printer });
 });

@@ -1,12 +1,68 @@
 import { api } from './api.js';
 import { initPage } from './layout.js';
 import { money, dateTime, showAlert } from './format.js';
-const user=await initPage(); if(!user) throw new Error('Authentication required');
-const id=new URLSearchParams(location.search).get('id'); const escapeHtml=(s='')=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-if(!id){showAlert('receiptAlert','Receipt number is missing.');throw new Error('Missing sale id');}
-try{
- const data=await api(`/sales/${encodeURIComponent(id)}/receipt`);const sale=data.sale;const lines=data.items||[];const payments=data.payments||[];
- document.title=`Receipt #${sale.sale_id} · Leonestar Cyber`;document.getElementById('receiptSubtitle').textContent=`Sale #${sale.sale_id} · ${dateTime(sale.created_at)}`;
- document.getElementById('receiptContent').innerHTML=`<header class="receipt-brand"><span class="brand-mark"><i class="bi bi-printer-fill"></i></span><div><strong>Leonestar Cyber</strong><small>${escapeHtml(sale.branch_name||'')}</small></div><span class="receipt-status ${sale.status==='completed'?'status-good':'status-muted'}"><span></span>${escapeHtml(sale.status)}</span></header><div class="receipt-meta"><span>RECEIPT<strong>#${sale.sale_id}</strong></span><span>DATE<strong>${dateTime(sale.created_at)}</strong></span><span>SERVED BY<strong>${escapeHtml(sale.attendant)}</strong></span></div><div class="receipt-section-title">Items</div><div class="receipt-items">${lines.map(item=>`<div class="receipt-item"><span><strong>${escapeHtml(item.service_name)}</strong><small>${item.quantity} × ${money(item.unit_price)}${item.document_name?` · ${escapeHtml(item.document_name)}`:''}</small></span><strong>${money(item.subtotal)}</strong></div>`).join('')}</div><div class="receipt-total"><span>Total paid</span><strong>${money(sale.total_amount)}</strong></div><div class="receipt-section-title">Payment details</div><div class="receipt-payments">${payments.map(p=>`<div><span>${p.method==='mpesa'?'M-Pesa':'Cash'}${p.mpesa_code?` · ${escapeHtml(p.mpesa_code)}`:''}</span><strong>${money(p.amount)}</strong></div>`).join('')}</div><footer class="receipt-thanks"><i class="bi bi-check2-circle"></i><strong>Thank you for choosing us.</strong><span>We appreciate your business.</span></footer>`;
-}catch(error){document.getElementById('receiptContent').innerHTML=`<div class="empty-state">${escapeHtml(error.message)}</div>`;}
-document.getElementById('printReceipt').addEventListener('click',async()=>{const button=document.getElementById('printReceipt');button.disabled=true;try{await api(`/sales/${encodeURIComponent(id)}/receipt/printed`,{method:'POST',body:{}});window.print();}catch(error){showAlert('receiptAlert',error.message);}finally{button.disabled=false;}});
+
+const user = await initPage();
+if (!user) throw new Error('Authentication required');
+const id = new URLSearchParams(location.search).get('id');
+const $ = (selector) => document.getElementById(selector);
+const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+if (!id) { showAlert('receiptAlert', 'Receipt number is missing.'); throw new Error('Missing sale id'); }
+
+try {
+  const data = await api(`/sales/${encodeURIComponent(id)}/receipt`);
+  const sale = data.sale;
+  const lines = data.items || [];
+  const payments = data.payments || [];
+  document.title = `Receipt #${sale.sale_id} · Leonestar Cyber`;
+  $('receiptSubtitle').textContent = `Sale #${sale.sale_id} · ${dateTime(sale.created_at)}`;
+  $('receiptContent').innerHTML = `<header class="receipt-brand"><span class="brand-mark"><i class="bi bi-printer-fill"></i></span><div><strong>Leonestar Cyber</strong><small>${escapeHtml(sale.branch_name || '')}</small></div><span class="receipt-status ${sale.status === 'completed' ? 'status-good' : 'status-muted'}"><span></span>${escapeHtml(sale.status)}</span></header><div class="receipt-meta"><span>RECEIPT<strong>#${sale.sale_id}</strong></span><span>DATE<strong>${dateTime(sale.created_at)}</strong></span><span>SERVED BY<strong>${escapeHtml(sale.attendant)}</strong></span></div><div class="receipt-section-title">Items</div><div class="receipt-items">${lines.map((item) => `<div class="receipt-item"><span><strong>${escapeHtml(item.service_name)}</strong><small>${item.quantity} × ${money(item.unit_price)}${item.document_name ? ` · ${escapeHtml(item.document_name)}` : ''}</small></span><strong>${money(item.subtotal)}</strong></div>`).join('')}</div><div class="receipt-total"><span>Total paid</span><strong>${money(sale.total_amount)}</strong></div><div class="receipt-section-title">Payment details</div><div class="receipt-payments">${payments.map((payment) => `<div><span>${payment.method === 'mpesa' ? 'M-Pesa' : 'Cash'}${payment.mpesa_code ? ` · ${escapeHtml(payment.mpesa_code)}` : ''}</span><strong>${money(payment.amount)}</strong></div>`).join('')}</div><footer class="receipt-thanks"><i class="bi bi-check2-circle"></i><strong>Thank you for choosing us.</strong><span>We appreciate your business.</span></footer>`;
+
+  const [printerData, deviceData] = await Promise.all([
+    api(`/printers?branchId=${sale.branch_id}`),
+    api(`/devices?branchId=${sale.branch_id}`),
+  ]);
+  const devices = deviceData.devices || [];
+  const printers = (printerData.printers || []).filter((printer) => printer.printer_type === 'receipt');
+  $('receiptPrinter').innerHTML = '<option value="">Choose receipt printer</option>' + printers.map((printer) => {
+    const name = (printer.windows_printer_name || printer.name).toLowerCase();
+    const device = devices.find((item) => item.device_kind === 'printer' && item.device_name.toLowerCase() === name);
+    const state = device?.is_online === true ? 'Ready' : device?.is_online === false ? 'Offline' : 'Status unknown';
+    return `<option value="${printer.printer_id}" data-state="${state}" ${printer.is_receipt_default ? 'selected' : ''}>${escapeHtml(printer.name)}${printer.is_receipt_default ? ' · Default' : ''} · ${state}</option>`;
+  }).join('');
+  if (!printers.length) showAlert('receiptAlert', 'No receipt printers are configured for this branch. Ask an admin to add one.');
+  else if (new URLSearchParams(location.search).get('autoPrint') === '1') {
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete('autoPrint');
+    history.replaceState({}, '', cleanUrl);
+    const defaultPrinter = printers.find((printer) => printer.is_receipt_default);
+    if (!defaultPrinter) showAlert('receiptAlert', 'Set a default receipt printer in Admin → Printers to print automatically.');
+    else if (!sessionStorage.getItem(`receipt-auto-${sale.sale_id}`)) {
+      $('receiptPrinter').value = String(defaultPrinter.printer_id);
+      await queueReceipt(defaultPrinter.printer_id, sale.sale_id);
+    }
+  }
+} catch (error) {
+  $('receiptContent').innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+}
+
+async function queueReceipt(printerId, saleId = id) {
+  const button = $('printReceipt');
+  button.disabled = true;
+  try {
+    const result = await api(`/sales/${encodeURIComponent(saleId)}/receipt/print`, { method: 'POST', body: { printerId: Number(printerId) } });
+    sessionStorage.setItem(`receipt-auto-${saleId}`, 'queued');
+    showAlert('receiptAlert', `Receipt queued for ${result.printer}.`, 'success');
+  } catch (error) {
+    showAlert('receiptAlert', error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('printReceipt').addEventListener('click', async () => {
+  const printer = $('receiptPrinter').selectedOptions[0];
+  if (!$('receiptPrinter').value) { showAlert('receiptAlert', 'Choose a receipt printer first.'); return; }
+  if (printer.dataset.state === 'Offline') { showAlert('receiptAlert', 'That receipt printer is offline. Select another printer or retry when it is online.'); return; }
+  await queueReceipt($('receiptPrinter').value);
+});
