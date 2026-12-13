@@ -15,7 +15,7 @@ const API_URL = process.env.API_URL || 'http://localhost:5000';
 const WATCHER_API_KEY = process.env.WATCHER_API_KEY;
 const BRANCH_ID = Number(process.env.BRANCH_ID);
 const POLL_SECONDS = Number(process.env.POLL_SECONDS) || 5;
-const DEVICE_SYNC_SECONDS = Number(process.env.DEVICE_SYNC_SECONDS) || 60;
+const DEVICE_SYNC_SECONDS = Number(process.env.DEVICE_SYNC_SECONDS) || 5;
 
 const LOG_NAME = 'Microsoft-Windows-PrintService/Operational';
 
@@ -93,13 +93,16 @@ async function discoverWindowsDevices() {
   const script = `
     $devices = @()
     try {
-      Get-Printer -ErrorAction Stop | ForEach-Object {
+      Get-CimInstance -ClassName Win32_Printer -ErrorAction Stop | ForEach-Object {
         $devices += [pscustomobject]@{
           key = [string]$_.Name
           name = [string]$_.Name
           kind = 'printer'
           driverName = [string]$_.DriverName
           isDefault = [bool]$_.Default
+          printerStatus = [int]$_.PrinterStatus
+          workOffline = [bool]$_.WorkOffline
+          detectedErrorState = [int]$_.DetectedErrorState
         }
       }
     } catch {}
@@ -145,7 +148,9 @@ async function syncDevices() {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message || `Device sync failed (${response.status})`);
   }
-  log(`Device inventory updated: ${devices.filter((device) => device.kind === 'printer').length} printer(s), ${devices.filter((device) => device.kind === 'scanner').length} WIA scanner(s)`);
+  const printers = devices.filter((device) => device.kind === 'printer');
+  const online = printers.filter((device) => device.workOffline === false && [3, 4, 5].includes(device.printerStatus)).length;
+  log(`Device status updated: ${online}/${printers.length} printer(s) reporting ready; ${devices.filter((device) => device.kind === 'scanner').length} WIA scanner(s) found`);
 }
 
 function parseEvent(event) {

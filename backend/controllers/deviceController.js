@@ -22,6 +22,13 @@ export const syncDevices = asyncHandler(async (req, res) => {
       kind, name, key,
       driverName: String(device.driverName || '').trim().slice(0, 255),
       isDefault: Boolean(device.isDefault),
+      printerStatus: kind === 'printer' && Number.isInteger(device.printerStatus)
+        ? Math.max(0, Math.min(7, device.printerStatus))
+        : null,
+      workOffline: kind === 'printer' && typeof device.workOffline === 'boolean' ? device.workOffline : null,
+      detectedErrorState: kind === 'printer' && Number.isInteger(device.detectedErrorState)
+        ? Math.max(0, Math.min(20, device.detectedErrorState))
+        : null,
     };
   });
   await syncDiscoveredDevices({ branchId, computerName: String(req.body.computerName || '').slice(0, 255), devices: clean });

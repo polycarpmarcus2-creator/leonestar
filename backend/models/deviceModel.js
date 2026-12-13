@@ -7,15 +7,20 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
     for (const device of devices) {
       await client.query(
         `INSERT INTO device_discoveries
-           (branch_id, device_key, device_name, device_kind, driver_name, computer_name, is_default, last_seen_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,NOW())
+           (branch_id, device_key, device_name, device_kind, driver_name, computer_name, is_default,
+            printer_status, work_offline, detected_error_state, last_seen_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW())
          ON CONFLICT (branch_id, device_key, device_kind) DO UPDATE SET
            device_name = EXCLUDED.device_name,
            driver_name = EXCLUDED.driver_name,
            computer_name = EXCLUDED.computer_name,
            is_default = EXCLUDED.is_default,
+           printer_status = EXCLUDED.printer_status,
+           work_offline = EXCLUDED.work_offline,
+           detected_error_state = EXCLUDED.detected_error_state,
            last_seen_at = NOW()`,
-        [branchId, device.key, device.name, device.kind, device.driverName || null, computerName || null, Boolean(device.isDefault)]
+        [branchId, device.key, device.name, device.kind, device.driverName || null, computerName || null,
+          Boolean(device.isDefault), device.printerStatus || null, device.workOffline, device.detectedErrorState]
       );
     }
     await client.query('COMMIT');
@@ -30,8 +35,14 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
 export async function listDiscoveredDevices({ branchId = null, onlineWithinMinutes = 3 }) {
   const result = await pool.query(
     `SELECT discovery_id, branch_id, device_key, device_name, device_kind, driver_name,
-            computer_name, is_default, last_seen_at,
-            (last_seen_at >= NOW() - ($2::int * INTERVAL '1 minute')) AS is_online
+            computer_name, is_default, printer_status, work_offline, detected_error_state, last_seen_at,
+            CASE
+              WHEN last_seen_at < NOW() - ($2::int * INTERVAL '1 minute') THEN FALSE
+              WHEN device_kind <> 'printer' THEN NULL
+              WHEN work_offline IS TRUE OR printer_status IN (6, 7) OR detected_error_state = 9 THEN FALSE
+              WHEN work_offline IS FALSE AND printer_status IN (3, 4, 5) THEN TRUE
+              ELSE NULL
+            END AS is_online
      FROM device_discoveries
      WHERE ($1::int IS NULL OR branch_id = $1)
      ORDER BY branch_id, device_kind, device_name`,
