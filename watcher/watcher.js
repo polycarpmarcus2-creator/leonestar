@@ -402,9 +402,14 @@ async function start() {
   while (true) {
     try {
       await tick(state);
+    } catch (error) {
+      log(`Print log polling failed: ${error.message}`);
+    }
+
+    try {
       await processQueuedPrint();
     } catch (error) {
-      log(`Problem: ${error.message}`);
+      log(`Print queue processing failed: ${error.message}`);
     }
 
     if (Date.now() - lastDeviceSync >= DEVICE_SYNC_SECONDS * 1000) {
