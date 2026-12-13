@@ -102,13 +102,23 @@ async function discoverWindowsDevices() {
     $devices = @()
     try {
       Get-CimInstance -ClassName Win32_Printer -ErrorAction SilentlyContinue | ForEach-Object {
+        $queue = Get-Printer -Name $_.Name -ErrorAction SilentlyContinue
+        $reportedStatus = [string]$queue.PrinterStatus
+        $normalizedStatus = switch ($reportedStatus) {
+          'Normal' { 3; break }
+          'Printing' { 4; break }
+          'Warmup' { 5; break }
+          'Offline' { 7; break }
+          'Error' { 7; break }
+          default { [int]$_.PrinterStatus }
+        }
         $devices += [pscustomobject]@{
           key = [string]$_.Name
           name = [string]$_.Name
           kind = 'printer'
           driverName = [string]$_.DriverName
           isDefault = [bool]$_.Default
-          printerStatus = [int]$_.PrinterStatus
+          printerStatus = [int]$normalizedStatus
           workOffline = [bool]$_.WorkOffline
           detectedErrorState = [int]$_.DetectedErrorState
         }
