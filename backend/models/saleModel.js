@@ -25,10 +25,15 @@ export async function getPrintersByIds(db, printerIds) {
 export async function lockPrintJobs(db, jobIds) {
   const result = await db.query(
     `SELECT pj.job_id, pj.printer_id, pj.document_name, pj.page_count, pj.status,
-            p.branch_id, p.service_id, s.name AS service_name, s.unit_price
+            p.branch_id, p.service_id, s.name AS service_name,
+            COALESCE(d.unit_price, s.unit_price) AS unit_price,
+            COALESCE(d.total_amount, pj.page_count * COALESCE(pj.copies, 1) * s.unit_price) AS total_amount,
+            COALESCE(d.page_count * d.copies, pj.page_count * COALESCE(pj.copies, 1)) AS billable_pages,
+            COALESCE(d.copies, pj.copies, 1) AS copies
      FROM print_jobs pj
      JOIN printers p ON p.printer_id = pj.printer_id
      JOIN services s ON s.service_id = p.service_id
+     LEFT JOIN print_dispatches d ON d.dispatch_id = pj.print_dispatch_id
      WHERE pj.job_id = ANY($1::int[])
      FOR UPDATE OF pj`,
     [jobIds]

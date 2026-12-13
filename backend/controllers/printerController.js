@@ -29,10 +29,14 @@ export const listPrinters = asyncHandler(async (req, res) => {
 });
 
 export const createPrinter = asyncHandler(async (req, res) => {
-  const { branchId, name, printerType, serviceId } = req.body;
+  const { branchId, name, windowsPrinterName, printerType, serviceId } = req.body;
 
   if (!name || !String(name).trim()) {
     throw new AppError('name is required', 400);
+  }
+
+  if (windowsPrinterName !== undefined && !String(windowsPrinterName).trim()) {
+    throw new AppError('Windows printer name cannot be empty', 400);
   }
 
   if (!PRINTER_TYPES.includes(printerType)) {
@@ -42,6 +46,7 @@ export const createPrinter = asyncHandler(async (req, res) => {
   const printer = await insertPrinter({
     branchId: parseId(branchId, 'branchId'),
     name: String(name).trim(),
+    windowsPrinterName: windowsPrinterName ? String(windowsPrinterName).trim() : String(name).trim(),
     printerType,
     serviceId: parseId(serviceId, 'serviceId'),
   });

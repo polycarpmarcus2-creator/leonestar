@@ -3,6 +3,7 @@ import pool from '../config/db.js';
 export async function getPrinters({ branchId = null, includeInactive = false }) {
   const result = await pool.query(
     `SELECT p.printer_id, p.branch_id, p.name, p.printer_type, p.is_active,
+            p.windows_printer_name, p.is_online, p.last_seen_at,
             p.service_id, s.name AS service_name, s.unit_price
      FROM printers p
      JOIN services s ON s.service_id = p.service_id
@@ -16,7 +17,7 @@ export async function getPrinters({ branchId = null, includeInactive = false }) 
 
 export async function findPrinterById(printerId) {
   const result = await pool.query(
-    `SELECT printer_id, branch_id, name, printer_type, service_id, is_active
+    `SELECT printer_id, branch_id, name, printer_type, service_id, is_active, windows_printer_name, is_online
      FROM printers
      WHERE printer_id = $1`,
     [printerId]
@@ -24,12 +25,12 @@ export async function findPrinterById(printerId) {
   return result.rows[0];
 }
 
-export async function createPrinter({ branchId, name, printerType, serviceId }) {
+export async function createPrinter({ branchId, name, windowsPrinterName = name, printerType, serviceId }) {
   const result = await pool.query(
-    `INSERT INTO printers (branch_id, name, printer_type, service_id)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO printers (branch_id, name, printer_type, service_id, windows_printer_name)
+     VALUES ($1, $2, $3, $4, $5)
      RETURNING printer_id, branch_id, name, printer_type, service_id, is_active`,
-    [branchId, name, printerType, serviceId]
+    [branchId, name, printerType, serviceId, windowsPrinterName]
   );
   return result.rows[0];
 }

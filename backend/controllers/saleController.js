@@ -235,14 +235,16 @@ export const createSale = asyncHandler(async (req, res) => {
         }
 
         const unitCents = toCents(job.unit_price);
+        const quantity = Number(job.billable_pages) || job.page_count;
+        const subtotalCents = toCents(job.total_amount);
 
         lines.push({
           serviceId: job.service_id,
           printJobId: job.job_id,
           printerId: job.printer_id,
-          quantity: job.page_count,
+          quantity,
           unitCents,
-          subtotalCents: unitCents * job.page_count,
+          subtotalCents,
         });
       }
     }

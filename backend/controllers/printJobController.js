@@ -7,8 +7,10 @@ import {
   getPrintJobs,
   findPrintJobWithBranch,
   markSpoiled,
+  findPrintJobByDispatch,
 } from '../models/printJobModel.js';
 import { logAction } from '../models/auditModel.js';
+import { matchSpoolerDispatch, getDispatchForEvent } from '../models/printDispatchModel.js';
 
 const STATUS_FILTERS = ['unbilled', 'billed', 'spoiled', 'all'];
 
@@ -48,16 +50,24 @@ export const ingestPrintJob = asyncHandler(async (req, res) => {
     throw new AppError('Printer is switched off', 409);
   }
 
+  const dispatchId = String(documentName || '').match(/^POSDISPATCH-(\d+)\.pdf$/i)?.[1] || null;
+  const dispatch = dispatchId ? await getDispatchForEvent(dispatchId) : null;
   const job = await insertPrintJob({
     printerId: printer.printer_id,
     windowsJobId: jobNumber,
-    documentName: documentName ? String(documentName).slice(0, 255) : null,
+    documentName: dispatch?.original_name || (documentName ? String(documentName).slice(0, 255) : null),
     clientPc: clientPc ? String(clientPc).slice(0, 100) : null,
     pageCount: pages,
     printedAt: printedAtDate.toISOString(),
+    dispatchId,
   });
 
   
+  if (dispatchId) {
+    const matchedJob = job || await findPrintJobByDispatch(dispatchId);
+    if (matchedJob) await matchSpoolerDispatch(dispatchId, matchedJob.job_id, jobNumber);
+  }
+
   if (!job) {
     return res.json({ success: true, duplicate: true });
   }

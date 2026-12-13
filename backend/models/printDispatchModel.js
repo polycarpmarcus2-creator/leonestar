@@ -1,0 +1,85 @@
+import pool from '../config/db.js';
+
+export async function createDispatch(data) {
+  await pool.query("DELETE FROM print_dispatches WHERE status='quoted' AND created_at < NOW() - INTERVAL '30 minutes'");
+  const result = await pool.query(
+    `INSERT INTO print_dispatches
+       (branch_id, printer_id, service_id, created_by, original_name, mime_type, page_count,
+        copies, page_range, unit_price, total_amount, document_data)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+     RETURNING dispatch_id, branch_id, printer_id, original_name, page_count, copies,
+               page_range, unit_price, total_amount, status, created_at`,
+    [data.branchId, data.printerId, data.serviceId, data.userId, data.name, data.mimeType,
+      data.pageCount, data.copies, data.pageRange, data.unitPrice, data.totalAmount, data.buffer]
+  );
+  return result.rows[0];
+}
+
+export async function enqueueDispatch(dispatchId, userId, branchId) {
+  const result = await pool.query(
+    `UPDATE print_dispatches SET status='queued'
+     WHERE dispatch_id=$1 AND created_by=$2 AND branch_id=$3 AND status='quoted'
+       AND EXISTS (SELECT 1 FROM printers p WHERE p.printer_id=print_dispatches.printer_id
+                   AND p.is_active=TRUE AND p.is_online IS DISTINCT FROM FALSE)
+     RETURNING dispatch_id, status`, [dispatchId, userId, branchId]
+  );
+  return result.rows[0];
+}
+
+export async function claimDispatch(branchId) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const selected = await client.query(
+      `SELECT d.dispatch_id, d.original_name, d.page_count, d.copies, d.page_range,
+              d.document_data, COALESCE(p.windows_printer_name,p.name) AS printer_name, p.printer_type
+       FROM print_dispatches d JOIN printers p ON p.printer_id = d.printer_id
+       WHERE d.branch_id = $1 AND d.status = 'queued'
+       ORDER BY d.created_at LIMIT 1 FOR UPDATE OF d SKIP LOCKED`, [branchId]
+    );
+    const job = selected.rows[0];
+    if (!job) { await client.query('COMMIT'); return null; }
+    await client.query("UPDATE print_dispatches SET status='printing' WHERE dispatch_id=$1", [job.dispatch_id]);
+    await client.query('COMMIT');
+    return { ...job, document_data: job.document_data?.toString('base64') };
+  } catch (error) { await client.query('ROLLBACK'); throw error; }
+  finally { client.release(); }
+}
+
+export async function getDispatchForEvent(dispatchId) {
+  const result = await pool.query(
+    'SELECT dispatch_id, original_name FROM print_dispatches WHERE dispatch_id=$1', [dispatchId]
+  );
+  return result.rows[0];
+}
+
+export async function finishDispatch(dispatchId, { ok, reason }) {
+  const result = await pool.query(
+    `UPDATE print_dispatches
+     SET status = CASE WHEN $2 THEN 'submitted' ELSE 'failed' END,
+         failure_reason = CASE WHEN $2 THEN NULL ELSE $3 END,
+         submitted_at = CASE WHEN $2 THEN NOW() ELSE submitted_at END,
+         document_data = NULL
+     WHERE dispatch_id = $1 AND status = 'printing'
+     RETURNING dispatch_id, status`,
+    [dispatchId, ok, reason || null]
+  );
+  if (result.rows[0]) return result.rows[0];
+  const current = await pool.query('SELECT dispatch_id,status FROM print_dispatches WHERE dispatch_id=$1', [dispatchId]);
+  return current.rows[0];
+}
+
+export async function matchSpoolerDispatch(dispatchId, printJobId, windowsJobId) {
+  const matched = await pool.query(
+    `UPDATE print_dispatches
+     SET status='completed', completed_at=NOW(), print_job_id=$2, windows_job_id=$3,
+         document_data=NULL
+     WHERE dispatch_id=$1 AND status IN ('printing','submitted')`,
+    [dispatchId, printJobId, windowsJobId]
+  );
+  await pool.query(
+    `UPDATE print_jobs SET copies=(SELECT copies FROM print_dispatches WHERE dispatch_id=$1)
+     WHERE job_id=$2`, [dispatchId, printJobId]
+  );
+  return matched;
+}

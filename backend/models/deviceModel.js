@@ -22,7 +22,21 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
         [branchId, device.key, device.name, device.kind, device.driverName || null, computerName || null,
           Boolean(device.isDefault), device.printerStatus || null, device.workOffline, device.detectedErrorState]
       );
+      if (device.kind === 'printer') {
+        const isOnline = device.printerStatus === 7 || device.detectedErrorState === 9
+          ? false
+          : device.workOffline === false && [3, 4, 5].includes(device.printerStatus)
+            ? true
+            : null;
+        await client.query(
+          `UPDATE printers
+           SET windows_printer_name=$1, is_online=$2, last_seen_at=NOW()
+           WHERE branch_id=$3 AND (LOWER(name)=LOWER($1) OR LOWER(COALESCE(windows_printer_name,''))=LOWER($1))`,
+          [device.name, isOnline, branchId]
+        );
+      }
     }
+    await client.query('UPDATE branches SET watcher_last_seen_at=NOW() WHERE branch_id=$1', [branchId]);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
@@ -39,7 +53,7 @@ export async function listDiscoveredDevices({ branchId = null, onlineWithinMinut
             CASE
               WHEN last_seen_at < NOW() - ($2::int * INTERVAL '1 minute') THEN FALSE
               WHEN device_kind <> 'printer' THEN NULL
-              WHEN work_offline IS TRUE OR printer_status IN (6, 7) OR detected_error_state = 9 THEN FALSE
+              WHEN printer_status = 7 OR detected_error_state = 9 THEN FALSE
               WHEN work_offline IS FALSE AND printer_status IN (3, 4, 5) THEN TRUE
               ELSE NULL
             END AS is_online
