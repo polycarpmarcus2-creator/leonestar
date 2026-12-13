@@ -6,6 +6,7 @@ import {
   findServiceById,
   createService as insertService,
   updateService as changeService,
+  deleteService as removeService,
 } from '../models/serviceModel.js';
 import { logAction } from '../models/auditModel.js';
 
@@ -113,4 +114,24 @@ export const updateService = asyncHandler(async (req, res) => {
   }
 
   res.json({ success: true, service: updated });
+});
+
+export const deleteService = asyncHandler(async (req, res) => {
+  const serviceId = parseId(req.params.id, 'service id');
+  const existing = await findServiceById(serviceId);
+  if (!existing) throw new AppError('Service not found', 404);
+
+  const removed = await removeService(serviceId);
+  if (!removed) {
+    throw new AppError('This service is used by a printer, sale, or print request. Pause it to remove it from checkout while keeping its history.', 409);
+  }
+
+  await logAction({
+    userId: req.user.id,
+    actionType: 'DELETE_SERVICE',
+    targetTable: 'services',
+    targetId: serviceId,
+    details: `Removed ${existing.name}`,
+  });
+  res.json({ success: true, serviceId });
 });

@@ -48,3 +48,15 @@ export async function updateService(
   );
   return result.rows[0];
 }
+
+export async function deleteService(serviceId) {
+  const result = await pool.query(
+    `DELETE FROM services s
+     WHERE s.service_id=$1
+       AND NOT EXISTS (SELECT 1 FROM printers p WHERE p.service_id=s.service_id)
+       AND NOT EXISTS (SELECT 1 FROM sale_items si WHERE si.service_id=s.service_id)
+       AND NOT EXISTS (SELECT 1 FROM print_dispatches d WHERE d.service_id=s.service_id)
+     RETURNING service_id`, [serviceId]
+  );
+  return result.rows[0];
+}
