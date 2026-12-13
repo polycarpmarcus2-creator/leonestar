@@ -35,7 +35,7 @@ function sleep(milliseconds) {
 
 
 async function runPowerShell(script) {
-  const fullScript = '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; ' + script;
+  const fullScript = '$ProgressPreference = "SilentlyContinue"; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; ' + script;
 
   const { stdout } = await execFileAsync(
     'powershell.exe',
@@ -49,7 +49,7 @@ async function runPowerShell(script) {
 async function getLatestRecordId() {
   const script = `
     try {
-      Get-WinEvent -LogName '${LOG_NAME}' -FilterXPath '*[System[EventID=307]]' -MaxEvents 1 -ErrorAction Stop |
+      Get-WinEvent -LogName '${LOG_NAME}' -FilterXPath '*[System[EventID=307]]' -MaxEvents 1 -ErrorAction SilentlyContinue |
         Select-Object -ExpandProperty RecordId
     } catch {
       if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') {
@@ -67,7 +67,7 @@ async function getLatestRecordId() {
 async function readNewEvents(lastRecordId) {
   const script = `
     try {
-      Get-WinEvent -LogName '${LOG_NAME}' -FilterXPath '*[System[(EventID=307) and (EventRecordID>${lastRecordId})]]' -ErrorAction Stop |
+      Get-WinEvent -LogName '${LOG_NAME}' -FilterXPath '*[System[(EventID=307) and (EventRecordID>${lastRecordId})]]' -ErrorAction SilentlyContinue |
         Select-Object RecordId, @{Name='Time';Expression={$_.TimeCreated.ToString('yyyy-MM-ddTHH:mm:ss.fffzzz')}}, Message |
         ConvertTo-Json -Compress
     } catch {
@@ -94,7 +94,7 @@ async function discoverWindowsDevices() {
   const script = `
     $devices = @()
     try {
-      Get-CimInstance -ClassName Win32_Printer -ErrorAction Stop | ForEach-Object {
+      Get-CimInstance -ClassName Win32_Printer -ErrorAction SilentlyContinue | ForEach-Object {
         $devices += [pscustomobject]@{
           key = [string]$_.Name
           name = [string]$_.Name
@@ -108,7 +108,7 @@ async function discoverWindowsDevices() {
       }
     } catch {}
     try {
-      $manager = New-Object -ComObject WIA.DeviceManager -ErrorAction Stop
+      $manager = New-Object -ComObject WIA.DeviceManager -ErrorAction SilentlyContinue
       foreach ($info in $manager.DeviceInfos) {
         if ($info.Type -eq 1) {
           $name = [string]$info.Properties.Item('Name').Value
