@@ -1,5 +1,6 @@
 import { api, getToken, saveUser, logout } from './api.js';
 import { showAlert, hideAlert } from './format.js';
+import { showBrandEntrance } from './brand.js';
 
 const MAIN_LINKS = [
   { href: '/home.html', label: 'Home', icon: 'bi-house' },
@@ -47,8 +48,8 @@ function buildNavbar(user) {
   return `
   <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container-fluid">
-      <a class="navbar-brand brand" href="/home.html">
-        <img id="brandLogo" class="brand-logo d-none" alt="" /><i id="brandFallback" class="bi bi-printer-fill text-info me-2"></i><span id="brandName">Leonestar Cyber</span>
+      <a class="navbar-brand brand-center" href="/home.html" aria-label="AegisFlow home">
+        <span class="app-logo-crop"><img src="/assets/images/aegisflow%20(2).jpeg" alt="AegisFlow" /></span>
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu">
         <span class="navbar-toggler-icon"></span>
@@ -110,7 +111,6 @@ function buildNavbar(user) {
 
 function wireNavbar(user) {
   document.getElementById('navUserName').textContent = user.fullName;
-  api('/branding').then(({branding}) => { const name=document.getElementById('brandName'); if(name) name.textContent=branding.name; const logo=document.getElementById('brandLogo'); if(logo&&branding.logoData){logo.src=branding.logoData;logo.classList.remove('d-none');document.getElementById('brandFallback')?.classList.add('d-none');} }).catch(()=>{});
   document.getElementById('navUserRole').textContent = user.role;
 
   document.getElementById('logoutButton').addEventListener('click', logout);
@@ -158,6 +158,7 @@ function wireNavbar(user) {
 
 
 export async function initPage({ adminOnly = false } = {}) {
+  showBrandEntrance();
   if (!getToken()) {
     location.replace('/login.html');
     return new Promise(() => {});

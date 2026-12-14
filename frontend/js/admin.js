@@ -16,7 +16,7 @@ const modes = {
 };
 function status(value){return `<span class="status-pill ${value?'status-good':'status-muted'}"><span></span>${value?'Active':'Paused'}</span>`;}
 const config=modes[view]||modes.reports;
-document.title=`${config.title} · Leonestar Cyber`; $('adminTitle').textContent=config.title; $('adminDescription').textContent=config.desc;
+document.title=`${config.title} · AegisFlow`; $('adminTitle').textContent=config.title; $('adminDescription').textContent=config.desc;
 if(config.form){$('adminFormCard').classList.remove('d-none'); $('adminFormTitle').textContent=`Add ${config.title.toLowerCase().replace(/s$/,'')}`;}
 
 async function load(){hideAlert('adminAlert');$('adminContent').innerHTML='<div class="loading"></div>';try{

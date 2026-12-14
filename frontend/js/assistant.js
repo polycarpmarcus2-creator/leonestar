@@ -21,7 +21,7 @@ let generating = false;
 let streamTimer = null;
 let toastTimer = null;
 let paletteIndex = 0;
-let activeModel = 'Leonestar Assistant';
+let activeModel = 'AegisFlow Assistant';
 
 const openingMessages = [
   {
@@ -194,7 +194,7 @@ function responseFor(prompt, attachmentCount = selectedFiles.length) {
       'This is a local interface preview. A live assistant response will need a backend connection.',
     ].join('\n');
   }
-  return `${intro}I’ve got your message: “${trimmed}”\n\nI can help turn that into a clear next step. In a live version, Leonestar would send this message to its assistant service and stream the response back here. For now, this response is generated locally to demonstrate the chat interface.`;
+  return `${intro}I’ve got your message: “${trimmed}”\n\nI can help turn that into a clear next step. In a live version, AegisFlow would send this message to its assistant service and stream the response back here. For now, this response is generated locally to demonstrate the chat interface.`;
 }
 
 function streamText(message, text) {
