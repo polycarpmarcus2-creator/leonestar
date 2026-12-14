@@ -65,7 +65,7 @@ export const queuePrint = asyncHandler(async (req, res) => {
   if (poolRows.every((row) => row.is_online === false)) throw new AppError('All printers in this pool are offline. Check the counter agent and printer queues.', 409);
   if (!printer.service_active) throw new AppError('The page-rate service for this printer pool is switched off', 409);
   const unitPrice = Number(printer.unit_price), total = selection.count * copies * unitPrice;
-  const dispatch = await createDispatch({ branchId, printerId, serviceId: printer.service_id,
+  const dispatch = await createDispatch({ branchId, printerId: printer.printer_id, serviceId: printer.service_id,
     userId: req.user.id, name, mimeType, pageCount: selection.count, copies,
     pageRange: selection.range, unitPrice, totalAmount: total, buffer });
   res.status(201).json({ success: true, dispatch, printer: { type: printer.printer_type, poolSize: poolRows.length },
