@@ -1,6 +1,7 @@
 import { api, getToken, saveUser, logout } from './api.js';
 import { showAlert, hideAlert } from './format.js';
 import { showBrandEntrance } from './brand.js';
+import { registerPwa } from './pwa.js';
 
 const MAIN_LINKS = [
   { href: '/home.html', label: 'Home', icon: 'bi-house' },
@@ -52,7 +53,7 @@ function buildNavbar(user) {
   <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container-fluid">
       <a class="navbar-brand brand-center" href="/home.html" aria-label="AegisFlow home">
-        <span class="app-logo-crop"><img src="/assets/images/aegisflow%20(2).jpeg" alt="AegisFlow" /></span>
+        <span class="app-logo-crop"><img src="/assets/icons/aegisflow-192.png" alt="AegisFlow logo" /></span>
       </a>
       ${printContext}
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu">
@@ -163,6 +164,7 @@ function wireNavbar(user) {
 
 export async function initPage({ adminOnly = false } = {}) {
   showBrandEntrance();
+  registerPwa();
   if (!getToken()) {
     location.replace('/login.html');
     return new Promise(() => {});

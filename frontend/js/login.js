@@ -1,8 +1,10 @@
 import { api, getToken, saveSession } from './api.js';
 import { showAlert, hideAlert } from './format.js';
 import { showBrandEntrance } from './brand.js';
+import { registerPwa } from './pwa.js';
 
 showBrandEntrance();
+registerPwa();
 
 if (getToken()) {
   location.replace('/home.html');

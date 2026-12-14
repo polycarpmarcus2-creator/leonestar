@@ -101,3 +101,11 @@ h1,h2,h3,h4,h5,.section-title,.stat-value,.stat-label{color:#35563f}
 @keyframes logo-trace-edge{0%{left:0}100%{left:100%}}
 @media(max-width:480px){.brand-splash-scene{width:min(82vw,330px)}}
 @media(prefers-reduced-motion:reduce){.brand-splash{transition:none}.brand-splash-scene:after{display:none}}
+
+/* Keep the compact app mark in the navbar flow instead of overlaying page controls. */
+.navbar .container-fluid{justify-content:flex-start;gap:.65rem}
+.navbar-brand.brand-center{position:relative;left:auto;top:auto;transform:none;flex:0 0 48px;width:48px;height:48px;margin:0 .35rem 0 0;padding:.15rem;overflow:visible}
+.app-logo-crop{width:44px;height:44px;overflow:hidden;border-radius:.75rem;background:#fff}
+.app-logo-crop img{inset:0;width:100%;height:100%;object-fit:contain;transform:none;padding:2px;border-radius:inherit}
+.navbar .navbar-collapse{flex-grow:1}
+@media(max-width:991.98px){.navbar-brand.brand-center{left:auto;width:48px}.navbar .navbar-collapse{padding-top:.6rem}}

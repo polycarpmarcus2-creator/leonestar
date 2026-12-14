@@ -112,6 +112,10 @@ async function discoverWindowsDevices() {
           'Error' { 7; break }
           default { [int]$_.PrinterStatus }
         }
+        $portName = [string]$_.PortName
+        $port = Get-PrinterPort -Name $portName -ErrorAction SilentlyContinue
+        $networkAddress = [string]$port.PrinterHostAddress
+        $connectionType = if ($_.Network -or $networkAddress -or $portName -like 'WSD-*') { 'network' } else { 'local' }
         $queueJobs = @(Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue)
         $queuedPages = 0
         foreach ($queueJob in $queueJobs) {
@@ -127,6 +131,9 @@ async function discoverWindowsDevices() {
           name = [string]$_.Name
           kind = 'printer'
           driverName = [string]$_.DriverName
+          connectionType = [string]$connectionType
+          networkAddress = [string]$networkAddress
+          portName = [string]$portName
           isDefault = [bool]$_.Default
           printerStatus = [int]$normalizedStatus
           workOffline = [bool]$_.WorkOffline

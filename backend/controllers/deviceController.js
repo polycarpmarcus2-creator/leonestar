@@ -21,6 +21,9 @@ export const syncDevices = asyncHandler(async (req, res) => {
     return {
       kind, name, key,
       driverName: String(device.driverName || '').trim().slice(0, 255),
+      connectionType: ['network', 'local'].includes(device.connectionType) ? device.connectionType : null,
+      networkAddress: String(device.networkAddress || '').trim().slice(0, 255),
+      portName: String(device.portName || '').trim().slice(0, 255),
       isDefault: Boolean(device.isDefault),
       printerStatus: kind === 'printer' && Number.isInteger(device.printerStatus)
         ? Math.max(0, Math.min(7, device.printerStatus))

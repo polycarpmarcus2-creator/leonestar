@@ -7,12 +7,15 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
     for (const device of devices) {
       await client.query(
         `INSERT INTO device_discoveries
-           (branch_id, device_key, device_name, device_kind, driver_name, computer_name, is_default,
-            printer_status, work_offline, detected_error_state, queued_job_count, queued_page_count, last_seen_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
+           (branch_id, device_key, device_name, device_kind, driver_name, connection_type, network_address, port_name,
+            computer_name, is_default, printer_status, work_offline, detected_error_state, queued_job_count, queued_page_count, last_seen_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW())
          ON CONFLICT (branch_id, device_key, device_kind) DO UPDATE SET
            device_name = EXCLUDED.device_name,
            driver_name = EXCLUDED.driver_name,
+           connection_type = EXCLUDED.connection_type,
+           network_address = EXCLUDED.network_address,
+           port_name = EXCLUDED.port_name,
            computer_name = EXCLUDED.computer_name,
            is_default = EXCLUDED.is_default,
            printer_status = EXCLUDED.printer_status,
@@ -21,8 +24,9 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
            queued_job_count = EXCLUDED.queued_job_count,
            queued_page_count = EXCLUDED.queued_page_count,
            last_seen_at = NOW()`,
-        [branchId, device.key, device.name, device.kind, device.driverName || null, computerName || null,
-          Boolean(device.isDefault), device.printerStatus || null, device.workOffline, device.detectedErrorState,
+        [branchId, device.key, device.name, device.kind, device.driverName || null,
+          device.connectionType || null, device.networkAddress || null, device.portName || null,
+          computerName || null, Boolean(device.isDefault), device.printerStatus || null, device.workOffline, device.detectedErrorState,
           device.queuedJobCount || 0, device.queuedPageCount || 0]
       );
       if (device.kind === 'printer') {
@@ -51,7 +55,7 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
 
 export async function listDiscoveredDevices({ branchId = null, onlineWithinMinutes = 3 }) {
   const result = await pool.query(
-    `SELECT discovery_id, branch_id, device_key, device_name, device_kind, driver_name,
+    `SELECT discovery_id, branch_id, device_key, device_name, device_kind, driver_name, connection_type, network_address, port_name,
             computer_name, is_default, printer_status, work_offline, detected_error_state,
             queued_job_count, queued_page_count, last_seen_at,
             CASE
