@@ -61,3 +61,28 @@ body:before{background-image:radial-gradient(ellipse at 12% 8%,rgba(195,228,249,
 @media(max-width:767px){.login-brand-logo{width:185px;height:185px}.login-story .login-brand{margin:0 auto}.login-main{padding-top:1.5rem}.login-mobile-brand{height:82px;margin-bottom:1.8rem!important}.login-mobile-brand .login-brand-logo{width:128px;height:128px}}
 @media(prefers-reduced-motion:reduce){.brand-trace path,.brand-splash-image{animation:none;opacity:1;stroke-dashoffset:0}.brand-splash{transition:none}}
 @media print{.receipt-brand-logo{display:none!important}}
+
+/* Shared AegisFlow palette: warm brown navigation, clean white panels, green ink. */
+:root{--ink:#35563f;--muted:#718074;--brand:#4f7354;--brand-dark:#3d6044;--mint:#eef3ea;--line:#e8e3dc;--shadow:0 12px 32px rgba(74,55,35,.10)}
+html,body{background-color:#f3eee7;color:#35563f}
+body:before{background-color:#f3eee7!important;background-image:radial-gradient(ellipse at 12% 2%,rgba(226,211,193,.55),transparent 48%),radial-gradient(ellipse at 95% 55%,rgba(236,228,215,.45),transparent 44%)!important;background-size:100% 100%!important;mask-image:none!important}
+h1,h2,h3,h4,h5,.section-title,.stat-value,.stat-label{color:#35563f}
+.text-muted{color:#718074!important}
+.navbar{background:linear-gradient(105deg,#604632,#806149)!important;box-shadow:0 6px 22px rgba(60,42,28,.16)!important}
+.navbar .nav-link{color:#f8f5f0!important}.navbar .nav-link:hover,.navbar .nav-link.active{background:#ffffff20!important;color:#fff!important}
+.card,.quick-link,.dropdown-menu,.modal-content,.report-stat,.modern-table,.receipt-paper,.login-card,.admin-panel,.service-option{background-color:#fff!important;color:#35563f}
+.card{border-color:#e8e3dc!important;box-shadow:0 12px 34px rgba(67,50,32,.10)!important}
+.card:hover{box-shadow:0 17px 42px rgba(67,50,32,.14)!important}
+.quick-link{border-color:#e8e3dc!important}.quick-link:hover{border-color:#b5c4ad!important}.quick-link i,.stat-icon{color:#4f7354}
+.btn-primary{--bs-btn-bg:#4f7354;--bs-btn-border-color:#4f7354;--bs-btn-hover-bg:#3d6044;--bs-btn-hover-border-color:#3d6044}
+.btn-soft{border-color:#e8e3dc;background:#fff;color:#426248}.btn-soft:hover{border-color:#b7c6b0;background:#fafbf8;color:#35563f}
+.form-control,.form-select{border-color:#e4dfd7;background-color:#fff;color:#35563f}.form-control:focus,.form-select:focus{border-color:#8aa18a;box-shadow:0 0 0 .2rem rgba(79,115,84,.16)}
+.hero-panel{background:linear-gradient(125deg,#604632,#806149)!important;color:#fff}.hero-panel h1,.hero-panel h2,.hero-panel h3,.hero-panel p{color:#fff}
+.login-page,.login-shell,.login-main{background:#fff!important}.login-story{background:radial-gradient(ellipse at 75% 70%,#92704f 0,transparent 48%),linear-gradient(145deg,#4f392b 4%,#684c36 60%,#806149 120%)!important}
+.login-heading h2,.field-group label{color:#35563f}.login-heading .eyebrow{color:#4f7354}.login-submit{background:#4f7354;border-color:#4f7354}
+.brand-mark{color:#f2dfc6}.brand-light{color:#e6d5c2}
+.navbar-brand.brand-center{border:1px solid #fff;background:#fff;box-shadow:0 4px 16px #3928192b}.app-logo-crop{background:#fff}
+.table{--bs-table-color:#35563f;--bs-table-bg:#fff;--bs-table-border-color:#ece8e1}.modern-table thead th{color:#718074}
+.dropdown-menu{border-color:#e8e3dc;box-shadow:0 14px 36px rgba(67,50,32,.14)}
+.alert{border-radius:.8rem}.loading{background:linear-gradient(90deg,#eee9e2 25%,#fff 50%,#eee9e2 75%)}
+@media print{html,body,body:before{background:#fff!important}.card,.receipt-paper{box-shadow:none!important}}

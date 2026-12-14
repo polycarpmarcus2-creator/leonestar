@@ -12,6 +12,7 @@ let branches = [];
 let selectedType = '';
 let quotedDispatch = null;
 let sending = false;
+let previewUrl = '';
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -126,6 +127,32 @@ function updateQuote() {
   setActionState('calculate');
 }
 
+function clearFilePreview() {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = '';
+  $('filePreview').classList.add('d-none');
+  $('filePreview').innerHTML = '';
+}
+
+function renderFilePreview(file) {
+  clearFilePreview();
+  if (!file) return;
+  previewUrl = URL.createObjectURL(file);
+  const isPdf = file.type === 'application/pdf';
+  const previewContent = isPdf
+    ? `<iframe class="file-preview-frame" src="${previewUrl}#toolbar=0&navpanes=0&view=FitH" title="Preview of ${escapeHtml(file.name)}"></iframe>`
+    : `<div class="file-preview-image-wrap"><img class="file-preview-image" src="${previewUrl}" alt="Preview of ${escapeHtml(file.name)}" /></div>`;
+  $('filePreview').innerHTML = `<div class="file-preview-heading"><span><i class="bi bi-eye me-1"></i>Print preview</span><button type="button" id="removePreviewFile" aria-label="Remove selected file"><i class="bi bi-x-lg"></i></button></div>${previewContent}<div class="file-preview-caption"><strong>${escapeHtml(file.name)}</strong><span>${isPdf ? 'PDF preview · first page shown initially' : 'Image preview · fitted to the preview area'} · ${(file.size / 1024 / 1024).toFixed(2)} MB</span></div>`;
+  $('filePreview').classList.remove('d-none');
+  $('removePreviewFile').addEventListener('click', () => {
+    $('documentFile').value = '';
+    clearFilePreview();
+    quotedDispatch = null;
+    $('printQueueStatus').textContent = '';
+    updateQuote();
+  });
+}
+
 function actionableError(error) {
   const status = error.status;
   let message = error.message;
@@ -191,6 +218,7 @@ async function submitPrint() {
       showAlert('printAlert', 'Print job queued. Keep the counter agent running until printing completes.', 'success');
       quotedDispatch = null;
       $('documentFile').value = '';
+      clearFilePreview();
       $('pageRange').value = '';
       $('copies').value = '1';
       updateQuote();
@@ -258,12 +286,18 @@ try {
   $('retryLoad').addEventListener('click', () => location.reload());
 }
 
-for (const id of ['documentFile', 'pageRange', 'copies', 'paperSize']) {
+for (const id of ['pageRange', 'copies', 'paperSize']) {
   $(id).addEventListener(id === 'paperSize' ? 'change' : 'input', () => {
     quotedDispatch = null;
     $('printQueueStatus').textContent = '';
     updateQuote();
   });
 }
+$('documentFile').addEventListener('change', () => {
+  quotedDispatch = null;
+  $('printQueueStatus').textContent = '';
+  renderFilePreview($('documentFile').files[0]);
+  updateQuote();
+});
 $('printSubmit').addEventListener('click', submitPrint);
 window.setInterval(refreshDevices, 10000);

@@ -15,7 +15,7 @@ const REJECTED_FILE = path.join(here, 'rejected.log');
 const API_URL = process.env.API_URL || 'http://localhost:5000';
 const WATCHER_API_KEY = process.env.WATCHER_API_KEY;
 const BRANCH_ID = Number(process.env.BRANCH_ID);
-const POLL_SECONDS = Number(process.env.POLL_SECONDS) || 5;
+const POLL_SECONDS = Number(process.env.POLL_SECONDS) || 2;
 const DEVICE_SYNC_SECONDS = Number(process.env.DEVICE_SYNC_SECONDS) || 5;
 
 const LOG_NAME = 'Microsoft-Windows-PrintService/Operational';
@@ -424,18 +424,13 @@ async function start() {
 
   log(`Watcher running for branch ${BRANCH_ID}, checking every ${POLL_SECONDS}s, sending to ${API_URL}`);
   let lastDeviceSync = 0;
+  void pollPrintQueue();
 
   while (true) {
     try {
       await tick(state);
     } catch (error) {
       log(`Print log polling failed: ${error.message}`);
-    }
-
-    try {
-      await processQueuedPrint();
-    } catch (error) {
-      log(`Print queue processing failed: ${error.message}`);
     }
 
     if (Date.now() - lastDeviceSync >= DEVICE_SYNC_SECONDS * 1000) {
@@ -448,6 +443,17 @@ async function start() {
       }
     }
 
+    await sleep(POLL_SECONDS * 1000);
+  }
+}
+
+async function pollPrintQueue() {
+  while (true) {
+    try {
+      await processQueuedPrint();
+    } catch (error) {
+      log(`Print queue processing failed: ${error.message}`);
+    }
     await sleep(POLL_SECONDS * 1000);
   }
 }
