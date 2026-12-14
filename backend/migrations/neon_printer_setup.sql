@@ -129,6 +129,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_printers_one_default_receipt_per_branch
 ALTER TABLE print_dispatches
   ADD COLUMN IF NOT EXISTS paper_size VARCHAR(20) NOT NULL DEFAULT 'A4';
 
+ALTER TABLE sales
+  ADD COLUMN IF NOT EXISTS customer_phone VARCHAR(20);
+
+ALTER TABLE payments
+  ADD COLUMN IF NOT EXISTS cash_received NUMERIC(10,2),
+  ADD COLUMN IF NOT EXISTS change_due NUMERIC(10,2);
+
 DO $$
 BEGIN
   IF NOT EXISTS (

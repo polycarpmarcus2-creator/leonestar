@@ -1,0 +1,6 @@
+ALTER TABLE sales
+  ADD COLUMN IF NOT EXISTS customer_phone VARCHAR(20);
+
+ALTER TABLE payments
+  ADD COLUMN IF NOT EXISTS cash_received NUMERIC(10,2),
+  ADD COLUMN IF NOT EXISTS change_due NUMERIC(10,2);

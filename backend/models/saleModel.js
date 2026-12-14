@@ -41,12 +41,12 @@ export async function lockPrintJobs(db, jobIds) {
   return result.rows;
 }
 
-export async function insertSale(db, { branchId, userId, totalAmount }) {
+export async function insertSale(db, { branchId, userId, totalAmount, customerPhone = null }) {
   const result = await db.query(
-    `INSERT INTO sales (branch_id, user_id, total_amount)
-     VALUES ($1, $2, $3)
+    `INSERT INTO sales (branch_id, user_id, total_amount, customer_phone)
+     VALUES ($1, $2, $3, $4)
      RETURNING sale_id`,
-    [branchId, userId, totalAmount]
+    [branchId, userId, totalAmount, customerPhone]
   );
   return result.rows[0];
 }
@@ -63,11 +63,11 @@ export async function insertSaleItem(
   );
 }
 
-export async function insertPayment(db, { saleId, method, amount, mpesaCode }) {
+export async function insertPayment(db, { saleId, method, amount, mpesaCode, cashReceived = null, changeDue = null }) {
   await db.query(
-    `INSERT INTO payments (sale_id, method, amount, mpesa_code)
-     VALUES ($1, $2, $3, $4)`,
-    [saleId, method, amount, mpesaCode]
+    `INSERT INTO payments (sale_id, method, amount, mpesa_code, cash_received, change_due)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [saleId, method, amount, mpesaCode, cashReceived, changeDue]
   );
 }
 
@@ -101,7 +101,7 @@ export async function getSales({ branchId = null, date = null }) {
 
 export async function getSaleDetails(saleId) {
   const saleResult = await pool.query(
-    `SELECT s.sale_id, s.branch_id, b.name AS branch_name, s.user_id,
+    `SELECT s.sale_id, s.branch_id, b.name AS branch_name, s.user_id, s.customer_phone,
             u.full_name AS attendant, s.total_amount, s.status,
             s.receipt_printed, s.created_at
      FROM sales s
@@ -131,7 +131,7 @@ export async function getSaleDetails(saleId) {
   );
 
   const paymentsResult = await pool.query(
-    `SELECT payment_id, method, amount, mpesa_code, created_at
+    `SELECT payment_id, method, amount, mpesa_code, cash_received, change_due, created_at
      FROM payments
      WHERE sale_id = $1
      ORDER BY payment_id`,

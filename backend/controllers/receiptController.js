@@ -79,9 +79,9 @@ export const queueReceiptPrint = asyncHandler(async (req, res) => {
   if (details.sale.status === 'voided') throw new AppError('A voided sale cannot be printed', 409);
   const printerId = parseId(req.body.printerId, 'printerId');
   const result = await pool.query(
-    `SELECT printer_id, branch_id, name, COALESCE(windows_printer_name,name) AS windows_printer_name,
-            is_active, is_online
-     FROM printers WHERE printer_id=$1 AND printer_type='receipt'`, [printerId]
+    `SELECT printer_id, branch_id, name, printer_type, service_id,
+            COALESCE(windows_printer_name,name) AS windows_printer_name, is_active, is_online
+     FROM printers WHERE printer_id=$1 AND printer_type IN ('receipt','bw','color')`, [printerId]
   );
   const printer = result.rows[0];
   if (!printer || printer.branch_id !== details.sale.branch_id || !printer.is_active) {
@@ -103,7 +103,7 @@ export const queueReceiptPrint = asyncHandler(async (req, res) => {
     y -= lineHeight;
   }
   const dispatch = await createDispatch({
-    branchId: details.sale.branch_id, printerId, serviceId: null, userId: req.user.id,
+    branchId: details.sale.branch_id, printerId, serviceId: printer.service_id, userId: req.user.id,
     name: `Receipt-${details.sale.sale_id}`, mimeType: 'application/pdf', pageCount: 1,
     copies: 1, pageRange: null, unitPrice: 0, totalAmount: 0,
     buffer: Buffer.from(await pdf.save()), dispatchType: 'receipt', saleId: details.sale.sale_id,

@@ -35,12 +35,13 @@
         <div class="d-flex gap-2">
           <a class="btn btn-soft" href="/sales.html">
             <i class="bi bi-arrow-left me-2"></i>Back to sales</a
-          ><select class="form-select" id="receiptPrinter" aria-label="Receipt printer" style="min-width:220px"><option value="">Loading receipt printers…</option></select><button class="btn btn-primary" id="printReceipt">
+          ><select class="form-select" id="receiptPrinter" aria-label="Choose printer for receipt" style="min-width:220px"><option value="">Loading printers…</option></select><button class="btn btn-primary" id="printReceipt">
             <i class="bi bi-printer me-2"></i>Print receipt
           </button>
         </div>
       </div>
       <div id="receiptAlert" class="alert d-none no-print" role="alert"></div>
+      <div id="printDispatchStatus" class="print-dispatch-status d-none no-print" role="status" aria-live="polite"></div>
       <section class="receipt-paper" id="receiptContent">
         <div class="loading"></div>
       </section>

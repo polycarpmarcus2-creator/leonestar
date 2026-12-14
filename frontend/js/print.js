@@ -104,9 +104,33 @@ function showPoolStatus() {
 
 function setActionState(state) {
   const button = $('printSubmit');
-  if (state === 'print') button.innerHTML = '<i class="bi bi-printer me-2"></i>Print now';
+  if (state === 'pay') button.innerHTML = '<i class="bi bi-shield-check me-2"></i>Record payment & print';
   else if (state === 'working') button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Working…';
-  else button.innerHTML = '<i class="bi bi-calculator me-2"></i>Calculate price';
+  else {
+    button.innerHTML = '<i class="bi bi-calculator me-2"></i>Calculate price';
+    $('paymentPanel').classList.add('d-none');
+  }
+}
+
+function updatePaymentFields() {
+  const isMpesa = $('paymentMethod').value === 'mpesa';
+  $('paymentAmountLabel').textContent = isMpesa ? 'Amount received' : 'Cash received';
+  $('mpesaCodeWrap').classList.toggle('d-none', !isMpesa);
+  $('changeDue').classList.toggle('d-none', isMpesa);
+  $('paymentHelp').textContent = isMpesa
+    ? 'Daraja STK prompts are not connected yet. Confirm payment on the customer’s phone, then enter the M-Pesa code.'
+    : 'Enter the cash received. The sale total will be recorded and any change shown here.';
+  if (isMpesa && quotedTotal) $('paymentAmount').value = quotedTotal.toFixed(2);
+  updateChangeDue();
+}
+
+let quotedTotal = 0;
+
+function updateChangeDue() {
+  const total = quotedTotal;
+  const received = Number($('paymentAmount').value);
+  const change = Number.isFinite(received) ? Math.max(0, received - total) : 0;
+  $('changeDue').textContent = change > 0 ? `Change due: ${money(change)}` : `Amount due: ${money(total)}`;
 }
 
 function updateQuote() {
@@ -208,24 +232,29 @@ async function submitPrint() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw Object.assign(new Error(data.message || `Request failed (${response.status})`), { status: response.status });
       quotedDispatch = data.dispatch.dispatch_id;
+      quotedTotal = Number(data.quote.totalAmount);
       $('printQuote').classList.add('is-ready');
       $('printQuote').innerHTML = `<span class="quote-file"><i class="bi bi-file-earmark-check"></i>${data.quote.pages} page${data.quote.pages === 1 ? '' : 's'} × ${data.quote.copies} cop${data.quote.copies === 1 ? 'y' : 'ies'}</span><span class="quote-details">${selectedType === 'bw' ? 'Black & White' : 'Colour'} · ${data.quote.paperSize} · ${money(data.quote.unitPrice)} per page</span><strong>${money(data.quote.totalAmount)}</strong>`;
-      $('printQueueStatus').innerHTML = '<span class="quote-confirm-note"><i class="bi bi-check-circle-fill"></i>Price ready. Press Print now to send this job.</span>';
-      setActionState('print');
+      $('paymentAmount').value = quotedTotal.toFixed(2);
+      $('paymentPanel').classList.remove('d-none');
+      updatePaymentFields();
+      $('printQueueStatus').innerHTML = '<span class="quote-confirm-note"><i class="bi bi-check-circle-fill"></i>Price ready. Confirm payment to record the sale and send this job.</span>';
+      setActionState('pay');
     } else {
-      const result = await api(`/print-jobs/dispatch/${quotedDispatch}/queue`, { method: 'POST', body: { branchId: branchId() } });
-      $('printQueueStatus').innerHTML = `<span class="quote-confirm-note"><i class="bi bi-check-circle-fill"></i>Print job #${escapeHtml(result.dispatch.dispatch_id)} sent to the counter queue.</span>`;
-      showAlert('printAlert', 'Print job queued. Keep the counter agent running until printing completes.', 'success');
-      quotedDispatch = null;
-      $('documentFile').value = '';
-      clearFilePreview();
-      $('pageRange').value = '';
-      $('copies').value = '1';
-      updateQuote();
+      const payload = {
+        method: $('paymentMethod').value,
+        amount: $('paymentAmount').value,
+        customerPhone: $('customerPhone').value.trim(),
+        mpesaCode: $('mpesaCode').value.trim().toUpperCase(),
+      };
+      if (user.role === 'admin') payload.branchId = branchId();
+      const result = await api(`/print-jobs/dispatch/${quotedDispatch}/pay-and-queue`, { method: 'POST', body: payload });
+      $('printQueueStatus').innerHTML = `<span class="quote-confirm-note"><i class="bi bi-check-circle-fill"></i>Sale #${escapeHtml(result.sale.sale_id)} recorded · print job queued.</span>`;
+      location.href = `/receipt.html?id=${encodeURIComponent(result.sale.sale_id)}&autoPrint=1&dispatchId=${encodeURIComponent(result.dispatch.dispatch_id)}`;
     }
   } catch (error) {
     actionableError(error);
-    setActionState(quotedDispatch ? 'print' : 'calculate');
+    setActionState(quotedDispatch ? 'pay' : 'calculate');
   } finally {
     sending = false;
     button.disabled = false;
@@ -293,6 +322,8 @@ for (const id of ['pageRange', 'copies', 'paperSize']) {
     updateQuote();
   });
 }
+$('paymentMethod').addEventListener('change', updatePaymentFields);
+$('paymentAmount').addEventListener('input', updateChangeDue);
 $('documentFile').addEventListener('change', () => {
   quotedDispatch = null;
   $('printQueueStatus').textContent = '';

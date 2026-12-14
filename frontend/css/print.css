@@ -249,3 +249,10 @@
 .file-preview-caption { display: grid; gap: .15rem; margin-top: .65rem; }
 .file-preview-caption strong { overflow: hidden; color: #35563f; font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
 .file-preview-caption span { color: #778579; font-size: .68rem; }
+.payment-panel { padding: .9rem; border: 1px solid #e8e3dc; border-radius: .85rem; background: #fff; }
+.payment-panel-heading { display: flex; align-items: center; gap: .5rem; color: #35563f; font-size: .83rem; }
+.payment-panel-heading i { color: #4f7354; }
+.payment-panel .form-label { margin-bottom: .25rem; font-size: .72rem; }
+.payment-panel .form-control, .payment-panel .form-select { min-height: 2.55rem; padding: .5rem .65rem; font-size: .8rem; }
+.payment-help { color: #778579; font-size: .68rem; line-height: 1.45; }
+.change-due { color: #3f7047; font-size: .76rem; font-weight: 750; }

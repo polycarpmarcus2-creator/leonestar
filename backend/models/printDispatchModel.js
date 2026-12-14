@@ -19,7 +19,7 @@ export async function createDispatch(data) {
 export async function enqueueDispatch(dispatchId, userId, branchId) {
   const result = await pool.query(
     `UPDATE print_dispatches SET status='queued'
-     WHERE dispatch_id=$1 AND created_by=$2 AND branch_id=$3 AND status='quoted'
+     WHERE dispatch_id=$1 AND created_by=$2 AND branch_id=$3 AND status='quoted' AND sale_id IS NOT NULL
        AND EXISTS (SELECT 1 FROM printers p WHERE p.printer_id=print_dispatches.printer_id
                    AND p.is_active=TRUE AND p.is_online IS DISTINCT FROM FALSE)
      RETURNING dispatch_id, status`, [dispatchId, userId, branchId]
@@ -103,7 +103,7 @@ export async function finishDispatch(dispatchId, { ok, reason }) {
      SET status = CASE WHEN $2 THEN 'submitted' ELSE 'failed' END,
          failure_reason = CASE WHEN $2 THEN NULL ELSE $3 END,
          submitted_at = CASE WHEN $2 THEN NOW() ELSE submitted_at END,
-         document_data = NULL
+         document_data = CASE WHEN $2 THEN NULL ELSE document_data END
      WHERE dispatch_id = $1 AND status = 'printing'
      RETURNING dispatch_id, status`,
     [dispatchId, ok, reason || null]
@@ -114,16 +114,45 @@ export async function finishDispatch(dispatchId, { ok, reason }) {
 }
 
 export async function matchSpoolerDispatch(dispatchId, printJobId, windowsJobId) {
-  const matched = await pool.query(
-    `UPDATE print_dispatches
-     SET status='completed', completed_at=NOW(), print_job_id=$2, windows_job_id=$3,
-         document_data=NULL
-     WHERE dispatch_id=$1 AND status IN ('printing','submitted')`,
-    [dispatchId, printJobId, windowsJobId]
-  );
-  await pool.query(
-    `UPDATE print_jobs SET copies=(SELECT copies FROM print_dispatches WHERE dispatch_id=$1)
-     WHERE job_id=$2`, [dispatchId, printJobId]
-  );
-  return matched;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `UPDATE print_dispatches
+       SET status='completed', completed_at=NOW(), print_job_id=$2, windows_job_id=$3,
+           document_data=NULL
+       WHERE dispatch_id=$1 AND status IN ('printing','submitted')
+       RETURNING sale_id,copies,service_id,printer_id`,
+      [dispatchId, printJobId, windowsJobId]
+    );
+    const dispatch = result.rows[0] || (await client.query(
+      'SELECT sale_id,copies,service_id,printer_id FROM print_dispatches WHERE dispatch_id=$1', [dispatchId]
+    )).rows[0];
+    if (!dispatch) {
+      await client.query('COMMIT');
+      return { rowCount: 0 };
+    }
+    await client.query(
+      `UPDATE print_jobs SET copies=$1,
+         status=CASE WHEN $2::int IS NOT NULL THEN 'billed' ELSE status END
+       WHERE job_id=$3`, [dispatch.copies, dispatch.sale_id, printJobId]
+    );
+    if (dispatch.sale_id) {
+      await client.query(
+        `UPDATE sale_items SET print_job_id=$1, printer_id=$4
+         WHERE item_id=(
+           SELECT item_id FROM sale_items
+           WHERE sale_id=$2 AND service_id=$3 AND print_job_id IS NULL
+           ORDER BY item_id LIMIT 1
+         )`, [printJobId, dispatch.sale_id, dispatch.service_id, dispatch.printer_id]
+      );
+    }
+    await client.query('COMMIT');
+    return { rowCount: result.rowCount };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }

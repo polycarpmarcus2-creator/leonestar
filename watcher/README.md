@@ -4,7 +4,7 @@ Run this small Node process on the Windows counter computer that has the printer
 
 ## One-time setup
 
-1. Run `backend/migrations/20261213_discovered_devices.sql`, `20261214_printer_status.sql`, `20261215_print_dispatches.sql`, `20261216_receipt_printer_defaults.sql`, and `20261217_smart_printer_pools.sql` in that order against the Leonestar PostgreSQL database.
+1. Run `backend/migrations/20261213_discovered_devices.sql`, `20261214_printer_status.sql`, `20261215_print_dispatches.sql`, `20261216_receipt_printer_defaults.sql`, `20261217_smart_printer_pools.sql`, `20261218_print_paper_size.sql`, and `20261219_print_sales_payment.sql` in that order against the Leonestar PostgreSQL database.
 2. Run `npm install` in both `backend` and `watcher` to install PDF counting and Windows print support.
 3. In `watcher/.env`, set:
    - `API_URL=https://leonestar-backend.onrender.com` for the current deployed backend, or `http://localhost:5000` when it runs on the counter computer.
