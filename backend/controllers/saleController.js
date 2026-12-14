@@ -322,9 +322,11 @@ export const createSale = asyncHandler(async (req, res) => {
 
 export const listSales = asyncHandler(async (req, res) => {
   let branchId = null;
+  let userId = null;
 
   if (req.user.role === 'attendant') {
     branchId = req.user.branchId;
+    userId = req.user.id;
   } else if (req.query.branchId) {
     branchId = parseId(req.query.branchId, 'branchId');
   }
@@ -338,7 +340,7 @@ export const listSales = asyncHandler(async (req, res) => {
     date = req.query.date;
   }
 
-  const sales = await getSales({ branchId, date });
+  const sales = await getSales({ branchId, date, userId });
 
   res.json({ success: true, sales });
 });
@@ -354,6 +356,9 @@ export const getSale = asyncHandler(async (req, res) => {
 
   if (req.user.role === 'attendant' && details.sale.branch_id !== req.user.branchId) {
     throw new AppError('You are not allowed to see a sale from another branch', 403);
+  }
+  if (req.user.role === 'attendant' && Number(details.sale.user_id) !== Number(req.user.id)) {
+    throw new AppError('You can only view your own sales', 403);
   }
 
   res.json({ success: true, ...details });

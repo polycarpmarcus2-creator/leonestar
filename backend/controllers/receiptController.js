@@ -18,8 +18,8 @@ async function loadSale(req) {
     throw new AppError('Sale not found', 404);
   }
 
-  if (req.user.role === 'attendant' && details.sale.branch_id !== req.user.branchId) {
-    throw new AppError('You are not allowed to see a sale from another branch', 403);
+  if (req.user.role === 'attendant' && Number(details.sale.user_id) !== Number(req.user.id)) {
+    throw new AppError('You can only view receipts for your own sales', 403);
   }
 
   return details;

@@ -2,6 +2,12 @@ import { api } from './api.js';
 import { initPage } from './layout.js';
 import { money, dateTime, showAlert } from './format.js';
 const user = await initPage(); if (!user) throw new Error('Authentication required');
+document.querySelector('.page-heading p').textContent = user.role === 'admin'
+  ? 'Review transactions across all branches and reprint receipts.'
+  : 'Review your completed transactions and reprint your receipts.';
+document.querySelector('.table-toolbar h2').textContent = user.role === 'admin'
+  ? 'Recent transactions · all branches'
+  : 'Your recent transactions';
 const escapeHtml = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rows = document.getElementById('salesRows'); const date = document.getElementById('salesDate');
 async function loadSales() {

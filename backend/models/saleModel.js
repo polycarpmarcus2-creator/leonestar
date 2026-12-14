@@ -81,7 +81,7 @@ export async function markJobsBilled(db, jobIds) {
   return result.rowCount;
 }
 
-export async function getSales({ branchId = null, date = null }) {
+export async function getSales({ branchId = null, date = null, userId = null }) {
   const result = await pool.query(
     `SELECT s.sale_id, s.branch_id, s.user_id, u.full_name AS attendant,
             s.total_amount, s.status, s.receipt_printed, s.created_at,
@@ -92,9 +92,10 @@ export async function getSales({ branchId = null, date = null }) {
      JOIN users u ON u.user_id = s.user_id
      WHERE ($1::int IS NULL OR s.branch_id = $1)
        AND ($2::date IS NULL OR s.created_at::date = $2::date)
+       AND ($3::int IS NULL OR s.user_id = $3)
      ORDER BY s.created_at DESC
      LIMIT 100`,
-    [branchId, date]
+    [branchId, date, userId]
   );
   return result.rows;
 }
