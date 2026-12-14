@@ -1,1 +1,183 @@
-.print-page{max-width:1120px}.print-quote{min-height:150px;display:grid;place-items:center;align-content:center;gap:10px;border:1px dashed #cfe0eb;border-radius:14px;background:#f8fbfd;color:#7890a0;text-align:center;padding:20px}.print-quote i{font-size:1.6rem;color:#6aa9cf}.print-quote.is-ready{border-style:solid;background:#eef8fd;color:#244f6c}.print-quote strong{font:800 1.7rem Manrope,"DM Sans",sans-serif;color:#247caf}.printer-status-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#96a6af}.printer-status-dot.online{background:#36a779;box-shadow:0 0 0 3px #36a77920}.printer-status-dot.offline{background:#d95b5f;box-shadow:0 0 0 3px #d95b5f20}.printer-status-dot.unknown{background:#c39440}
+.print-workflow {
+  --print-ink: #29372f;
+  --print-muted: #788279;
+  --print-green: #5b765e;
+  --print-green-dark: #405c45;
+  --print-paper: #fffefa;
+  --print-line: #e5e8de;
+  min-height: 100vh;
+  background: #f3f4ed;
+  color: var(--print-ink);
+}
+.print-workflow:before {
+  background: radial-gradient(ellipse at 14% 5%, #e5ebdc 0, transparent 48%),
+    radial-gradient(ellipse at 95% 55%, #e9ece2 0, transparent 42%) !important;
+}
+.print-workflow .navbar {
+  min-height: 66px;
+  background: linear-gradient(105deg, #334c3b, #536e58) !important;
+  box-shadow: 0 4px 18px #29372f18;
+}
+.print-workflow .navbar-brand.brand-center {
+  width: 72px;
+  height: 54px;
+  padding: .24rem;
+  border: 1px solid #ffffffb8;
+  border-radius: 1rem;
+  background: #fffefa;
+  box-shadow: 0 5px 16px #1e322b25;
+}
+.print-workflow .navbar-brand.brand-center:hover { background: #fff; }
+.print-workflow .app-logo-crop {
+  width: 64px;
+  height: 46px;
+  border-radius: .75rem;
+  background: #fffefa;
+}
+.print-workflow .app-logo-crop img { transform: scale(1.44); }
+.print-workflow .print-nav-context {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  margin-right: 6.2rem;
+  color: #fff;
+}
+.print-nav-context strong { font-size: .9rem; font-weight: 700; }
+.print-nav-context a {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .48rem .75rem;
+  border: 1px solid #ffffff55;
+  border-radius: 999px;
+  color: #fff;
+  font-size: .76rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background .18s ease, transform .18s ease;
+}
+.print-nav-context a:hover { background: #ffffff20; transform: translateY(-1px); }
+.print-page { max-width: 1280px; padding-top: 1rem; padding-bottom: 3rem; }
+.print-mobile-heading { margin: .35rem 0 1rem; }
+.print-mobile-heading h1 { margin: .25rem 0 0; font-size: 1.45rem; font-weight: 750; letter-spacing: -.04em; }
+.print-workflow .eyebrow { color: #7c8c78; font-size: .64rem; font-weight: 750; letter-spacing: .12em; }
+.print-step-card, .print-receipt-card {
+  border: 1px solid #e2e6dc !important;
+  border-radius: 1.1rem !important;
+  background: var(--print-paper) !important;
+  box-shadow: 0 12px 32px #3140310b !important;
+}
+.print-step-heading { display: flex; align-items: center; gap: .8rem; }
+.print-step-number {
+  display: grid;
+  flex: 0 0 2.35rem;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border: 1px solid #dce5d9;
+  border-radius: .8rem;
+  background: #f0f4ec;
+  color: var(--print-green-dark);
+  font-size: .9rem;
+  font-weight: 800;
+}
+.print-step-heading .eyebrow { display: block; margin-bottom: .16rem; }
+.print-workflow .section-title, .print-step-heading h2 { color: var(--print-ink); font-weight: 750; letter-spacing: -.025em; }
+.print-workflow .form-label { color: #4e5b52; font-size: .8rem; font-weight: 700; }
+.print-workflow .form-control, .print-workflow .form-select {
+  min-height: 2.85rem;
+  border-color: #dfe4da;
+  border-radius: .72rem;
+  background-color: #fff;
+  color: var(--print-ink);
+}
+.print-workflow .form-control:focus, .print-workflow .form-select:focus {
+  border-color: #91aa8b;
+  box-shadow: 0 0 0 .2rem #78967624;
+}
+.branch-control { max-width: 420px; }
+.branch-choice { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.branch-badge { display: inline-flex; align-items: center; gap: .55rem; padding: .48rem .68rem; border: 1px solid #e2e7dd; border-radius: .75rem; background: #f8f9f4; }
+.branch-badge>i { color: #627e63; }
+.branch-badge>span { display: grid; gap: .08rem; }
+.branch-badge small { color: #879187; font-size: .58rem; font-weight: 750; letter-spacing: .1em; }
+.branch-badge strong { color: #3d4d40; font-size: .76rem; }
+.change-branch { padding: .35rem .5rem; border: 0; background: transparent; color: #58795b; font-size: .73rem; font-weight: 750; }
+.branch-choice .form-select { flex-basis: 100%; max-width: 340px; }
+.branch-chip { border-color: #e3e8de; background: #f8f9f4; }
+.branch-chip>i { background: #e8eee3; color: var(--print-green-dark); }
+.printer-pool-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.printer-pool-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  min-height: 106px;
+  padding: .95rem;
+  border: 1px solid #e0e5da;
+  border-radius: 1rem;
+  background: #fff;
+  color: var(--print-ink);
+  text-align: left;
+  transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.printer-pool-option:hover { transform: translateY(-2px); border-color: #a5b8a0; box-shadow: 0 9px 20px #405c4512; }
+.printer-pool-option.selected { border-color: #6d8b6d; background: #f4f7ef; box-shadow: inset 0 0 0 1px #6d8b6d35; }
+.printer-pool-option[aria-disabled="true"] { opacity: .62; cursor: not-allowed; }
+.pool-icon { display: grid; flex: 0 0 2.7rem; width: 2.7rem; height: 2.7rem; place-items: center; border-radius: .85rem; background: #eef2ea; color: #536d55; font-size: 1.15rem; }
+.printer-pool-option.color .pool-icon { background: #f2eee4; color: #8d7650; }
+.pool-label { display: grid; min-width: 0; gap: .25rem; }
+.pool-label strong { font-size: .9rem; }
+.pool-label small { color: var(--print-muted); font-size: .75rem; }
+.pool-online, .pool-offline, .pool-unknown { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; white-space: nowrap; font-size: .68rem; font-weight: 700; }
+.pool-online { color: #4d8558; }.pool-online i { font-size: .44rem; }
+.pool-offline { color: #ac655a; }.pool-offline i { font-size: .44rem; }
+.pool-unknown { color: #8e815f; }.pool-unknown i { font-size: .44rem; }
+.pool-check { display: none; color: #58795b; }
+.printer-pool-option.selected .pool-check { display: block; }
+.printer-status-note { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; color: var(--print-muted); font-size: .76rem; }
+.printer-status-note>i { color: #638064; }
+.inline-retry { padding: 0; border: 0; background: transparent; color: #476c4b; font-size: .75rem; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
+.pool-loading, .pool-empty { grid-column: 1/-1; display: grid; justify-items: center; gap: .45rem; padding: 1.4rem; border: 1px dashed #dce3d8; border-radius: .9rem; color: var(--print-muted); font-size: .8rem; text-align: center; }
+.pool-empty i { color: #7d927a; font-size: 1.2rem; }
+.print-receipt-card { position: sticky; top: 1rem; }
+.print-receipt-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.receipt-state { display: inline-flex; align-items: center; gap: .32rem; padding: .36rem .55rem; border-radius: 99px; background: #f1f4ec; color: #667765; font-size: .67rem; font-weight: 700; white-space: nowrap; }
+.receipt-state i { color: #638064; }
+.print-quote { display: grid; justify-items: center; align-content: center; gap: .65rem; min-height: 160px; margin-top: .9rem; padding: 1.1rem; border: 1px dashed #dce3d8; border-radius: .9rem; background: #f8f9f4; color: #758176; text-align: center; }
+.print-quote>i { color: #81977c; font-size: 1.6rem; }
+.print-quote.is-ready { border-style: solid; border-color: #cbd9c7; background: #f5f8f1; color: var(--print-ink); }
+.quote-file { display: flex; align-items: center; justify-content: center; gap: .45rem; max-width: 100%; font-size: .84rem; font-weight: 750; overflow-wrap: anywhere; }
+.quote-file i { flex: 0 0 auto; color: #658269; }
+.quote-details, .print-quote small { color: var(--print-muted); font-size: .74rem; }
+.print-quote>strong { color: #46664a; font: 800 1.8rem Manrope, "DM Sans", sans-serif; letter-spacing: -.04em; }
+.print-action { width: 100%; min-height: 3.05rem; border: 0; border-radius: .8rem; background: #526f55; font-weight: 750; box-shadow: 0 7px 16px #405c4522; }
+.print-action:hover { background: #405c45; }
+.print-workflow .quick-link { border-color: #e6e9e1; border-radius: .8rem; }
+.print-workflow .quick-link>i { color: #638064; }
+.print-queue-status { min-height: 0; font-size: .76rem; }
+.quote-confirm-note { display: flex; align-items: flex-start; gap: .45rem; color: #4e7652; }
+.quote-confirm-note i { flex: 0 0 auto; }
+.print-error { display: grid; gap: .65rem; padding: .75rem; border: 1px solid #ead8c9; border-radius: .75rem; background: #fcf6ef; color: #80583e; }
+.print-error>span { display: flex; align-items: flex-start; gap: .45rem; line-height: 1.45; }
+.print-error>span i { flex: 0 0 auto; margin-top: .1rem; color: #bb7950; }
+.print-error .btn { justify-self: start; border-color: #ddc7b4; color: #735b47; }
+.print-workflow #printAlert { border-radius: .85rem; }
+@media(max-width:991.98px) {
+  .print-workflow .print-nav-context { display: none; }
+  .print-receipt-card { position: static; }
+}
+@media(max-width:575.98px) {
+  .print-page { padding-top: .8rem; }
+  .printer-pool-cards { gap: .55rem; }
+  .printer-pool-option { flex-wrap: wrap; gap: .5rem; min-height: 116px; padding: .75rem; }
+  .pool-icon { flex-basis: 2.35rem; width: 2.35rem; height: 2.35rem; }
+  .pool-label { flex: 1; }
+  .pool-online, .pool-offline, .pool-unknown { width: 100%; margin-left: 2.85rem; }
+  .pool-check { position: absolute; top: .7rem; right: .7rem; }
+  .print-step-card, .print-receipt-card { border-radius: .9rem !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .printer-pool-option, .print-nav-context a { transition: none; }
+}

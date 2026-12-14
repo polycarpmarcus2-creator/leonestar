@@ -1,33 +1,17 @@
 import { api, API_BASE, getToken } from './api.js';
 import { initPage } from './layout.js';
-import { money, showAlert } from './format.js';
+import { money, showAlert, hideAlert } from './format.js';
 
 const user = await initPage();
 if (!user) throw new Error('Authentication required');
 const $ = (id) => document.getElementById(id);
+const savedBranchKey = 'aegisflow_print_branch';
 let printers = [];
 let devices = [];
 let branches = [];
+let selectedType = '';
 let quotedDispatch = null;
-
-try {
-  const [printerData, deviceData, branchData] = await Promise.all([
-    api('/printers'), api('/devices'), api('/branches'),
-  ]);
-  printers = printerData.printers || [];
-  devices = deviceData.devices || [];
-  branches = branchData.branches || [];
-  if (user.role === 'admin') {
-    $('branchSelect').innerHTML = '<option value="">Choose branch</option>' +
-      branches.map((branch) => `<option value="${branch.branch_id}">${escapeHtml(branch.name)}</option>`).join('');
-    $('branchSelect').addEventListener('change', () => { quotedDispatch = null; renderPools(); updateQuote(); });
-  } else {
-    $('branchWrap').innerHTML = `<div class="branch-chip"><i class="bi bi-geo-alt"></i><span><small>YOUR BRANCH</small><strong>${escapeHtml(branches[0]?.name || 'Assigned branch')}</strong></span></div>`;
-  }
-  renderPools();
-} catch (error) {
-  showAlert('printAlert', error.message);
-}
+let sending = false;
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -36,106 +20,174 @@ function escapeHtml(value = '') {
 }
 
 function branchId() {
-  return user.role === 'admin' ? Number($('branchSelect').value) : user.branchId;
+  return user.role === 'admin' ? Number($('branchSelect').value) : Number(user.branchId);
 }
 
-function poolRows(type) {
+function branchPrinters(type) {
   const branch = branchId();
   return printers.filter((printer) => printer.printer_type === type && printer.is_active !== false &&
-    (!branch || Number(printer.branch_id) === Number(branch)));
+    (!branch || Number(printer.branch_id) === branch));
 }
 
-function poolState(rows) {
-  const states = rows.map((printer) => {
-    const name = (printer.windows_printer_name || printer.name).toLowerCase();
-    const device = devices.find((item) => item.device_kind === 'printer' && item.device_name.toLowerCase() === name);
+function queueHealth(rows) {
+  const queueStates = rows.map((printer) => {
+    const name = String(printer.windows_printer_name || printer.name || '').toLowerCase();
+    const device = devices.find((item) => item.device_kind === 'printer' && String(item.device_name).toLowerCase() === name);
     return device?.is_online === true ? 'online' : device?.is_online === false ? 'offline' : 'unknown';
   });
-  if (states.includes('online')) return 'online';
-  if (states.length && states.every((state) => state === 'offline')) return 'offline';
-  return 'unknown';
+  return {
+    online: queueStates.filter((state) => state === 'online').length,
+    offline: queueStates.filter((state) => state === 'offline').length,
+    unknown: queueStates.filter((state) => state === 'unknown').length,
+    total: rows.length,
+  };
 }
 
 function renderPools() {
-  const select = $('printerTypeSelect');
-  const previous = select.value;
-  const options = ['bw', 'color'].map((type) => {
-    const rows = poolRows(type);
-    if (!rows.length) return '';
-    const state = poolState(rows);
-    const rate = rows[0].unit_price;
-    const label = type === 'bw' ? 'Black & white' : 'Colour';
-    return `<option value="${type}" data-state="${state}" data-rate="${rate}">${label} · ${rows.length} queue${rows.length === 1 ? '' : 's'} · ${money(rate)}/page · ${state}</option>`;
-  }).join('');
-  select.innerHTML = `<option value="">Choose print type</option>${options}`;
-  if ([...select.options].some((option) => option.value === previous)) select.value = previous;
-  select.onchange = () => {
-    quotedDispatch = null;
-    $('printSubmit').innerHTML = '<i class="bi bi-calculator me-2"></i>Calculate price';
+  const cards = $('printerPoolCards');
+  const types = [
+    { id: 'bw', title: 'Black & White', icon: 'bi-printer', tone: 'bw' },
+    { id: 'color', title: 'Colour', icon: 'bi-palette', tone: 'color' },
+  ];
+  const poolData = types.map((type) => ({ ...type, rows: branchPrinters(type.id) })).filter((type) => type.rows.length);
+  if (!poolData.length) {
+    cards.innerHTML = '<div class="pool-empty"><i class="bi bi-printer"></i><span>No print services are set up for this branch yet.</span></div>';
+    selectedType = '';
     showPoolStatus();
     updateQuote();
-  };
+    return;
+  }
+  if (!poolData.some((item) => item.id === selectedType)) selectedType = poolData[0].id;
+  cards.innerHTML = poolData.map((pool) => {
+    const health = queueHealth(pool.rows);
+    const rate = Number(pool.rows[0].unit_price || 0);
+    const status = health.online
+      ? `<span class="pool-online"><i class="bi bi-circle-fill"></i>${health.online} online</span>`
+      : health.offline === health.total
+        ? '<span class="pool-offline"><i class="bi bi-circle-fill"></i>Offline</span>'
+        : '<span class="pool-unknown"><i class="bi bi-circle-fill"></i>Checking status</span>';
+    return `<button type="button" class="printer-pool-option ${pool.tone}${selectedType === pool.id ? ' selected' : ''}" role="radio" aria-checked="${selectedType === pool.id}" data-printer-type="${pool.id}" ${health.total && health.offline === health.total ? 'aria-disabled="true"' : ''}>
+      <span class="pool-icon"><i class="bi ${pool.icon}"></i></span>
+      <span class="pool-label"><strong>${pool.title}</strong><small>${money(rate)} / page</small></span>
+      ${status}<i class="bi bi-check-circle-fill pool-check"></i>
+    </button>`;
+  }).join('');
+  cards.querySelectorAll('[data-printer-type]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      selectedType = button.dataset.printerType;
+      quotedDispatch = null;
+      setActionState('calculate');
+      renderPools();
+      updateQuote();
+      hideAlert('printAlert');
+    });
+  });
   showPoolStatus();
 }
 
 function showPoolStatus() {
-  const option = $('printerTypeSelect').selectedOptions[0];
-  const state = option?.dataset.state || 'unknown';
-  const type = $('printerTypeSelect').value;
-  const count = type ? poolRows(type).length : 0;
-  $('printerStatus').innerHTML = `<span class="printer-status-dot ${state}"></span>${count ? `${count} matching queue${count === 1 ? '' : 's'} in the pool; the counter agent chooses the least-loaded physical printer.` : 'Select a print type for automatic printer routing.'}`;
+  const rows = selectedType ? branchPrinters(selectedType) : [];
+  const health = queueHealth(rows);
+  const label = selectedType === 'bw' ? 'Black & White' : 'Colour';
+  const note = $('printerStatus');
+  if (!selectedType) {
+    note.innerHTML = '<i class="bi bi-info-circle"></i><span>Choose a print option above.</span>';
+    return;
+  }
+  if (health.online > 0) note.innerHTML = `<i class="bi bi-check-circle"></i><span>${label} printing is available · ${health.online} printer${health.online === 1 ? '' : 's'} online.</span>`;
+  else if (health.offline === health.total && health.total) note.innerHTML = '<i class="bi bi-exclamation-circle"></i><span>These printers appear offline. Check the counter PC and tap Retry connection.</span><button type="button" class="inline-retry" id="retryDevices">Retry connection</button>';
+  else note.innerHTML = `<i class="bi bi-arrow-repeat"></i><span>Checking ${label.toLowerCase()} printer status…</span>`;
+  $('retryDevices')?.addEventListener('click', refreshDevices);
+}
+
+function setActionState(state) {
+  const button = $('printSubmit');
+  if (state === 'print') button.innerHTML = '<i class="bi bi-printer me-2"></i>Print now';
+  else if (state === 'working') button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Working…';
+  else button.innerHTML = '<i class="bi bi-calculator me-2"></i>Calculate price';
 }
 
 function updateQuote() {
-  if (!quotedDispatch) $('printSubmit').innerHTML = '<i class="bi bi-calculator me-2"></i>Calculate price';
-  const option = $('printerTypeSelect').selectedOptions[0];
   const file = $('documentFile').files[0];
   const box = $('printQuote');
-  if (!option?.value || !file) {
+  if (!selectedType || !file) {
     box.classList.remove('is-ready');
-    box.innerHTML = '<i class="bi bi-file-earmark-arrow-up"></i><span>Select a print type and file to calculate the charge.</span>';
+    box.innerHTML = '<i class="bi bi-file-earmark-arrow-up"></i><span>Choose a print type and file to see the price.</span>';
+    $('printSubmit').disabled = false;
+    setActionState('calculate');
     return;
   }
-  box.classList.add('is-ready');
-  box.innerHTML = `<span>${escapeHtml(file.name)} · ${$('pageRange').value || 'all pages'} · ${$('copies').value || 1} copy/copies</span><span class="small">Rate ${money(option.dataset.rate)} per page; exact quote calculated from the file</span>`;
+  if (quotedDispatch) return;
+  const type = selectedType === 'bw' ? 'Black & White' : 'Colour';
+  box.classList.remove('is-ready');
+  box.innerHTML = `<span class="quote-file"><i class="bi bi-file-earmark-text"></i>${escapeHtml(file.name)}</span><span class="quote-details">${type} · ${$('pageRange').value.trim() || 'All pages'} · ${$('copies').value || 1} copy/copies</span><small>Exact page count and total appear after calculation.</small>`;
+  $('printSubmit').disabled = false;
+  setActionState('calculate');
 }
 
-for (const id of ['documentFile', 'pageRange', 'copies']) {
-  $(id).addEventListener('input', () => {
-    quotedDispatch = null;
-    $('printSubmit').innerHTML = '<i class="bi bi-calculator me-2"></i>Calculate price';
-    updateQuote();
-  });
+function actionableError(error) {
+  const status = error.status;
+  let message = error.message;
+  if (error.name === 'TypeError' || /failed to fetch|networkerror/i.test(message || '')) {
+    message = 'Can’t reach the print server. Check the internet connection and try again.';
+  } else if (status === 500) {
+    message = quotedDispatch
+      ? 'The server could not queue this print job. Check Render logs and the print database setup, then retry.'
+      : 'The server could not create the price quote. Check the print database migration and Render logs, then retry.';
+  } else if (status === 401 || status === 403) {
+    message = 'Your sign-in may have expired. Sign in again, then retry.';
+  } else if (status === 503) {
+    message = 'The counter print agent is unavailable. Start the agent on the counter PC, then retry.';
+  } else if (!message) {
+    message = 'The price could not be calculated. Check the file and print options, then retry.';
+  }
+  $('printQueueStatus').innerHTML = `<div class="print-error"><span><i class="bi bi-exclamation-circle-fill"></i>${escapeHtml(message)}</span><button id="retryPrint" type="button" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Retry</button></div>`;
+  $('retryPrint').addEventListener('click', submitPrint);
 }
 
-$('printSubmit').addEventListener('click', async () => {
+async function submitPrint() {
+  if (sending) return;
   const file = $('documentFile').files[0];
-  const option = $('printerTypeSelect').selectedOptions[0];
+  const rows = branchPrinters(selectedType);
+  if (!file || !selectedType) {
+    showAlert('printAlert', 'Choose a print type and document first.');
+    return;
+  }
+  const health = queueHealth(rows);
+  if (rows.length && health.offline === rows.length) {
+    actionableError(Object.assign(new Error('Printer agent offline'), { status: 503 }));
+    return;
+  }
+  sending = true;
   const button = $('printSubmit');
-  if (!file || !option?.value) { showAlert('printAlert', 'Choose a print type and document first.'); return; }
-  if (option.dataset.state === 'offline') { showAlert('printAlert', 'All printers in this pool are offline. Check the counter agent and printer queues.'); return; }
   button.disabled = true;
+  setActionState('working');
+  $('printQueueStatus').textContent = '';
+  hideAlert('printAlert');
   try {
     if (!quotedDispatch) {
       const headers = {
         'Content-Type': file.type,
         Authorization: `Bearer ${getToken()}`,
-        'x-printer-type': option.value,
+        'x-printer-type': selectedType,
         'x-branch-id': String(branchId()),
         'x-copies': $('copies').value || '1',
         'x-page-range': $('pageRange').value.trim(),
         'x-file-name': encodeURIComponent(file.name),
       };
       const response = await fetch(`${API_BASE}/api/print-jobs/dispatch`, { method: 'POST', headers, body: file });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw Object.assign(new Error(data.message || `Request failed (${response.status})`), { status: response.status });
       quotedDispatch = data.dispatch.dispatch_id;
-      $('printQuote').innerHTML = `<span>${data.quote.pages} billable page(s) × ${data.quote.copies} copy/copies</span><span class="small">${money(data.quote.unitPrice)} per page · auto-routed within the ${option.value === 'bw' ? 'B&W' : 'colour'} pool</span><strong>${money(data.quote.totalAmount)}</strong>`;
-      button.innerHTML = '<i class="bi bi-printer me-2"></i>Confirm and print';
+      $('printQuote').classList.add('is-ready');
+      $('printQuote').innerHTML = `<span class="quote-file"><i class="bi bi-file-earmark-check"></i>${data.quote.pages} page${data.quote.pages === 1 ? '' : 's'} × ${data.quote.copies} cop${data.quote.copies === 1 ? 'y' : 'ies'}</span><span class="quote-details">${selectedType === 'bw' ? 'Black & White' : 'Colour'} · ${money(data.quote.unitPrice)} per page</span><strong>${money(data.quote.totalAmount)}</strong>`;
+      $('printQueueStatus').innerHTML = '<span class="quote-confirm-note"><i class="bi bi-check-circle-fill"></i>Price ready. Press Print now to send this job.</span>';
+      setActionState('print');
     } else {
       const result = await api(`/print-jobs/dispatch/${quotedDispatch}/queue`, { method: 'POST', body: { branchId: branchId() } });
-      $('printQueueStatus').textContent = `Queued #${result.dispatch.dispatch_id}. The counter agent will select the least-loaded matching printer.`;
-      showAlert('printAlert', 'Print job queued.','success');
+      $('printQueueStatus').innerHTML = `<span class="quote-confirm-note"><i class="bi bi-check-circle-fill"></i>Print job #${escapeHtml(result.dispatch.dispatch_id)} sent to the counter queue.</span>`;
+      showAlert('printAlert', 'Print job queued. Keep the counter agent running until printing completes.', 'success');
       quotedDispatch = null;
       $('documentFile').value = '';
       $('pageRange').value = '';
@@ -143,15 +195,74 @@ $('printSubmit').addEventListener('click', async () => {
       updateQuote();
     }
   } catch (error) {
-    showAlert('printAlert', error.message);
+    actionableError(error);
+    setActionState(quotedDispatch ? 'print' : 'calculate');
   } finally {
+    sending = false;
     button.disabled = false;
   }
-});
+}
 
-window.setInterval(async () => {
+async function refreshDevices() {
+  const retry = $('retryDevices');
+  if (retry) { retry.disabled = true; retry.textContent = 'Checking…'; }
   try {
     devices = (await api('/devices')).devices || [];
     renderPools();
-  } catch {}
-}, 10000);
+  } catch {
+    $('printerStatus').innerHTML = '<i class="bi bi-wifi-off"></i><span>Could not refresh printer status. Check the connection and try again.</span><button type="button" class="inline-retry" id="retryDevices">Retry connection</button>';
+    $('retryDevices')?.addEventListener('click', refreshDevices);
+  }
+}
+
+function initBranchSelector() {
+  const branchName = (id) => branches.find((branch) => String(branch.branch_id) === String(id))?.name || branches[0]?.name || 'Choose branch';
+  if (user.role !== 'admin') {
+    $('branchWrap').innerHTML = `<div class="branch-chip"><i class="bi bi-geo-alt-fill"></i><span><small>COUNTER LOCATION</small><strong>${escapeHtml(branchName(user.branchId))}</strong></span></div>`;
+    return;
+  }
+  const saved = localStorage.getItem(savedBranchKey);
+  $('branchWrap').innerHTML = `<div class="branch-choice"><span class="branch-badge"><i class="bi bi-geo-alt-fill"></i><span><small>BRANCH</small><strong id="activeBranchName"></strong></span></span><button id="changeBranch" class="change-branch" type="button">Change</button><select class="form-select d-none" id="branchSelect" aria-label="Select branch"></select></div>`;
+  const branchSelect = $('branchSelect');
+  branchSelect.innerHTML = branches.map((branch) => `<option value="${branch.branch_id}">${escapeHtml(branch.name)}</option>`).join('');
+  if (branches.some((branch) => String(branch.branch_id) === saved)) branchSelect.value = saved;
+  else if (branches.length) branchSelect.value = String(branches[0].branch_id);
+  $('activeBranchName').textContent = branchName(branchSelect.value);
+  $('changeBranch').addEventListener('click', () => {
+    branchSelect.classList.toggle('d-none');
+    if (!branchSelect.classList.contains('d-none')) branchSelect.focus();
+  });
+  branchSelect.addEventListener('change', () => {
+    localStorage.setItem(savedBranchKey, branchSelect.value);
+    $('activeBranchName').textContent = branchName(branchSelect.value);
+    branchSelect.classList.add('d-none');
+    quotedDispatch = null;
+    setActionState('calculate');
+    renderPools();
+    updateQuote();
+  });
+}
+
+try {
+  const [printerData, deviceData, branchData] = await Promise.all([api('/printers'), api('/devices'), api('/branches')]);
+  printers = printerData.printers || [];
+  devices = deviceData.devices || [];
+  branches = branchData.branches || [];
+  initBranchSelector();
+  renderPools();
+  updateQuote();
+} catch (error) {
+  actionableError(error);
+  $('printerPoolCards').innerHTML = '<div class="pool-empty"><i class="bi bi-wifi-off"></i><span>Could not load print options.</span><button id="retryLoad" type="button" class="btn btn-sm btn-outline-secondary mt-2">Retry connection</button></div>';
+  $('retryLoad').addEventListener('click', () => location.reload());
+}
+
+for (const id of ['documentFile', 'pageRange', 'copies']) {
+  $(id).addEventListener('input', () => {
+    quotedDispatch = null;
+    $('printQueueStatus').textContent = '';
+    updateQuote();
+  });
+}
+$('printSubmit').addEventListener('click', submitPrint);
+window.setInterval(refreshDevices, 10000);

@@ -31,6 +31,9 @@ function linkHtml(link) {
 }
 
 function buildNavbar(user) {
+  const printContext = location.pathname === '/print.html'
+    ? `<div class="print-nav-context"><strong>Print a document</strong><a href="/checkout.html"><i class="bi bi-receipt"></i>Checkout</a></div>`
+    : '';
   const adminMenu = user.role === 'admin'
     ? `<li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
@@ -51,6 +54,7 @@ function buildNavbar(user) {
       <a class="navbar-brand brand-center" href="/home.html" aria-label="AegisFlow home">
         <span class="app-logo-crop"><img src="/assets/images/aegisflow%20(2).jpeg" alt="AegisFlow" /></span>
       </a>
+      ${printContext}
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu">
         <span class="navbar-toggler-icon"></span>
       </button>

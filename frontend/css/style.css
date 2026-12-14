@@ -35,11 +35,6 @@ body:before{background-image:radial-gradient(ellipse at 12% 8%,rgba(195,228,249,
 .login-story:after,.folding-grid{display:none!important}
 
 /* AegisFlow identity and quiet page transitions */
-@view-transition{navigation:auto}
-::view-transition-old(root){animation:page-out .16s ease both}
-::view-transition-new(root){animation:page-in .28s cubic-bezier(.2,.75,.25,1) both}
-@keyframes page-out{to{opacity:0;transform:translateY(-3px)}}
-@keyframes page-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .navbar .container-fluid{position:relative;min-height:58px}
 .navbar-brand.brand-center{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:78px;height:58px;margin:0;padding:.2rem;border-radius:.9rem;overflow:hidden}
 .navbar-brand.brand-center:hover{background:#ffffff12}
@@ -64,5 +59,5 @@ body:before{background-image:radial-gradient(ellipse at 12% 8%,rgba(195,228,249,
 @keyframes logo-reveal{to{opacity:1;transform:scale(1)}}
 @media(max-width:991.98px){.navbar-brand.brand-center{left:50%;width:66px}.app-logo-crop{width:58px;height:48px}.navbar .navbar-collapse{padding-top:.6rem}.navbar .navbar-collapse .navbar-nav{padding-right:4rem}.navbar .navbar-collapse>.dropdown{margin:.4rem 0 .25rem auto}}
 @media(max-width:767px){.login-brand-logo{width:185px;height:185px}.login-story .login-brand{margin:0 auto}.login-main{padding-top:1.5rem}.login-mobile-brand{height:82px;margin-bottom:1.8rem!important}.login-mobile-brand .login-brand-logo{width:128px;height:128px}}
-@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}.brand-trace path,.brand-splash-image{animation:none;opacity:1;stroke-dashoffset:0}.brand-splash{transition:none}}
+@media(prefers-reduced-motion:reduce){.brand-trace path,.brand-splash-image{animation:none;opacity:1;stroke-dashoffset:0}.brand-splash{transition:none}}
 @media print{.receipt-brand-logo{display:none!important}}
