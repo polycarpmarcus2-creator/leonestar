@@ -200,11 +200,14 @@ async function processQueuedPrint() {
   await mkdir(workingDir, { recursive: true });
   try {
     await writeFile(filePath, Buffer.from(job.document_data, 'base64'));
+    const requestedPaperSize = job.paper_size || 'A4';
+    const paperSize = ({ Letter: 'letter', Legal: 'legal' })[requestedPaperSize] || requestedPaperSize;
+    log(`Printing dispatch ${job.dispatch_id} on ${job.printer_name} with paper size ${paperSize}`);
     await print(filePath, {
       printer: job.printer_name,
       pages: job.page_range || undefined,
       copies: job.copies,
-      paperSize: job.paper_size || 'A4',
+      paperSize,
       monochrome: job.printer_type === 'bw',
       silent: true,
       printDialog: false,

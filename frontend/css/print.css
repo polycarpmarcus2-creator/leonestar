@@ -181,3 +181,62 @@
 @media(prefers-reduced-motion:reduce) {
   .printer-pool-option, .print-nav-context a { transition: none; }
 }
+
+/* Warm paper surfaces with a natural green ink palette. */
+.print-workflow {
+  --print-ink: #35563f;
+  --print-muted: #778579;
+  --print-green: #507554;
+  --print-green-dark: #3f6347;
+  --print-paper: #fff;
+  --print-line: #e8e1d8;
+  background: #f3eee7;
+  color: var(--print-ink);
+}
+.print-workflow:before {
+  background: radial-gradient(ellipse at 12% 2%, #e9ddcf 0, transparent 48%),
+    radial-gradient(ellipse at 96% 58%, #eee8df 0, transparent 43%) !important;
+}
+.print-workflow .navbar {
+  background: linear-gradient(105deg, #604632, #806149) !important;
+}
+.print-workflow .navbar-brand.brand-center {
+  border-color: #ffffff;
+  background: #fff;
+}
+.print-workflow .app-logo-crop { background: #fff; }
+.print-workflow .eyebrow { color: #55785b; }
+.print-step-card, .print-receipt-card {
+  border-color: #e7dfd5 !important;
+  background: #fff !important;
+  box-shadow: 0 12px 32px #4b39240d !important;
+}
+.print-step-number { border-color: #e9e3d9; background: #f4efe8; color: #416548; }
+.print-workflow .section-title, .print-step-heading h2 { color: #35563f; }
+.print-workflow .form-label { color: #486b50; }
+.print-workflow .form-control, .print-workflow .form-select { border-color: #e4dfd7; background-color: #fff; color: #345a40; }
+.print-workflow .form-control:focus, .print-workflow .form-select:focus { border-color: #88a48a; box-shadow: 0 0 0 .2rem #64876825; }
+.branch-badge { border-color: #e8e2d8; background: #faf8f4; }
+.branch-badge>i, .change-branch { color: #4f7656; }
+.branch-badge strong { color: #35563f; }
+.printer-pool-option { border-color: #e7e2d9; background: #fff; color: #35563f; }
+.printer-pool-option:hover { border-color: #a6b9a3; box-shadow: 0 9px 20px #405c4512; }
+.printer-pool-option.selected { border-color: #6d906e; background: #f1f6ef; }
+.pool-icon { background: #edf3ea; color: #4e7553; }
+.printer-pool-option.color .pool-icon { background: #f3eee5; color: #806749; }
+.pool-label small, .quote-details, .print-quote small { color: #78877a; }
+.pool-online, .pool-unknown { color: #4c8054; }
+.pool-check, .printer-status-note>i, .pool-empty i { color: #557b59; }
+.branch-chip { border-color: #e8e2d8; background: #faf8f4; }
+.branch-chip>i { background: #edf3ea; color: #4e7553; }
+.print-quote { border-color: #e6dfd5; background: #faf8f4; color: #778579; }
+.print-quote>i { color: #66836a; }
+.print-quote.is-ready { border-color: #d3e0cf; background: #f3f7f0; color: #35563f; }
+.print-quote>strong { color: #416b48; }
+.print-action { background: #507554; box-shadow: 0 7px 16px #405c4522; }
+.print-action:hover { background: #3f6347; }
+.print-workflow .quick-link { border-color: #e9e3da; color: #3e6247; }
+.print-workflow .quick-link>i, .quote-file i, .receipt-state i { color: #5b805f; }
+.quote-confirm-note { color: #4c7652; }
+.print-error { border-color: #e8d9c8; background: #fbf6ef; color: #765d43; }
+.print-error>span i { color: #a87a4d; }
