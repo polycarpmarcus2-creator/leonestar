@@ -204,6 +204,7 @@ async function processQueuedPrint() {
       printer: job.printer_name,
       pages: job.page_range || undefined,
       copies: job.copies,
+      paperSize: job.paper_size || 'A4',
       monochrome: job.printer_type === 'bw',
       silent: true,
       printDialog: false,

@@ -5,12 +5,12 @@ export async function createDispatch(data) {
   const result = await pool.query(
     `INSERT INTO print_dispatches
        (branch_id, printer_id, service_id, created_by, original_name, mime_type, page_count,
-        copies, page_range, unit_price, total_amount, document_data, dispatch_type, sale_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        copies, page_range, paper_size, unit_price, total_amount, document_data, dispatch_type, sale_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
      RETURNING dispatch_id, branch_id, printer_id, original_name, page_count, copies,
-               page_range, unit_price, total_amount, status, created_at`,
+               page_range, paper_size, unit_price, total_amount, status, created_at`,
     [data.branchId, data.printerId, data.serviceId, data.userId, data.name, data.mimeType,
-      data.pageCount, data.copies, data.pageRange, data.unitPrice, data.totalAmount, data.buffer,
+      data.pageCount, data.copies, data.pageRange, data.paperSize || 'A4', data.unitPrice, data.totalAmount, data.buffer,
       data.dispatchType || 'document', data.saleId || null]
   );
   return result.rows[0];
@@ -32,7 +32,7 @@ export async function claimDispatch(branchId) {
   try {
     await client.query('BEGIN');
     const selected = await client.query(
-      `SELECT d.dispatch_id, d.original_name, d.page_count, d.copies, d.page_range,
+      `SELECT d.dispatch_id, d.original_name, d.page_count, d.copies, d.page_range, d.paper_size,
               d.document_data, d.dispatch_type, p.printer_type, d.service_id
        FROM print_dispatches d JOIN printers p ON p.printer_id = d.printer_id
        WHERE d.branch_id = $1 AND d.status = 'queued'

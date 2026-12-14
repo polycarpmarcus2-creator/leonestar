@@ -37,11 +37,20 @@
             <label class="form-label mt-3" for="documentFile">PDF, JPEG, or PNG <span class="text-muted fw-normal">· up to 12 MB</span></label>
             <input class="form-control" type="file" id="documentFile" accept="application/pdf,image/jpeg,image/png" />
             <div class="row g-3 mt-1">
-              <div class="col-sm-7">
+              <div class="col-sm-5">
                 <label class="form-label" for="pageRange">Pages <span class="text-muted fw-normal">(optional, e.g. 1-3,5)</span></label>
                 <input class="form-control" id="pageRange" type="text" maxlength="100" placeholder="All pages" />
               </div>
-              <div class="col-sm-5">
+              <div class="col-sm-4">
+                <label class="form-label" for="paperSize">Paper size</label>
+                <select class="form-select" id="paperSize">
+                  <option value="A4" selected>A4</option>
+                  <option value="A5">A5</option>
+                  <option value="Letter">Letter</option>
+                  <option value="Legal">Legal</option>
+                </select>
+              </div>
+              <div class="col-sm-3">
                 <label class="form-label" for="copies">Copies</label>
                 <input class="form-control" id="copies" type="number" min="1" max="50" value="1" />
               </div>

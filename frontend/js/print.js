@@ -121,7 +121,7 @@ function updateQuote() {
   if (quotedDispatch) return;
   const type = selectedType === 'bw' ? 'Black & White' : 'Colour';
   box.classList.remove('is-ready');
-  box.innerHTML = `<span class="quote-file"><i class="bi bi-file-earmark-text"></i>${escapeHtml(file.name)}</span><span class="quote-details">${type} · ${$('pageRange').value.trim() || 'All pages'} · ${$('copies').value || 1} copy/copies</span><small>Exact page count and total appear after calculation.</small>`;
+  box.innerHTML = `<span class="quote-file"><i class="bi bi-file-earmark-text"></i>${escapeHtml(file.name)}</span><span class="quote-details">${type} · ${$('paperSize').value} · ${$('pageRange').value.trim() || 'All pages'} · ${$('copies').value || 1} copy/copies</span><small>Exact page count and total appear after calculation.</small>`;
   $('printSubmit').disabled = false;
   setActionState('calculate');
 }
@@ -174,6 +174,7 @@ async function submitPrint() {
         'x-branch-id': String(branchId()),
         'x-copies': $('copies').value || '1',
         'x-page-range': $('pageRange').value.trim(),
+        'x-paper-size': $('paperSize').value,
         'x-file-name': encodeURIComponent(file.name),
       };
       const response = await fetch(`${API_BASE}/api/print-jobs/dispatch`, { method: 'POST', headers, body: file });
@@ -181,7 +182,7 @@ async function submitPrint() {
       if (!response.ok) throw Object.assign(new Error(data.message || `Request failed (${response.status})`), { status: response.status });
       quotedDispatch = data.dispatch.dispatch_id;
       $('printQuote').classList.add('is-ready');
-      $('printQuote').innerHTML = `<span class="quote-file"><i class="bi bi-file-earmark-check"></i>${data.quote.pages} page${data.quote.pages === 1 ? '' : 's'} × ${data.quote.copies} cop${data.quote.copies === 1 ? 'y' : 'ies'}</span><span class="quote-details">${selectedType === 'bw' ? 'Black & White' : 'Colour'} · ${money(data.quote.unitPrice)} per page</span><strong>${money(data.quote.totalAmount)}</strong>`;
+      $('printQuote').innerHTML = `<span class="quote-file"><i class="bi bi-file-earmark-check"></i>${data.quote.pages} page${data.quote.pages === 1 ? '' : 's'} × ${data.quote.copies} cop${data.quote.copies === 1 ? 'y' : 'ies'}</span><span class="quote-details">${selectedType === 'bw' ? 'Black & White' : 'Colour'} · ${data.quote.paperSize} · ${money(data.quote.unitPrice)} per page</span><strong>${money(data.quote.totalAmount)}</strong>`;
       $('printQueueStatus').innerHTML = '<span class="quote-confirm-note"><i class="bi bi-check-circle-fill"></i>Price ready. Press Print now to send this job.</span>';
       setActionState('print');
     } else {
@@ -257,8 +258,8 @@ try {
   $('retryLoad').addEventListener('click', () => location.reload());
 }
 
-for (const id of ['documentFile', 'pageRange', 'copies']) {
-  $(id).addEventListener('input', () => {
+for (const id of ['documentFile', 'pageRange', 'copies', 'paperSize']) {
+  $(id).addEventListener(id === 'paperSize' ? 'change' : 'input', () => {
     quotedDispatch = null;
     $('printQueueStatus').textContent = '';
     updateQuote();

@@ -6,6 +6,7 @@ import pool from '../config/db.js';
 import { claimDispatch, createDispatch, enqueueDispatch, finishDispatch } from '../models/printDispatchModel.js';
 
 const MAX_FILE_BYTES = 12 * 1024 * 1024;
+const PAPER_SIZES = new Set(['A4', 'A5', 'Letter', 'Legal']);
 
 function selectedPages(range, total) {
   if (!range) return { count: total, range: null };
@@ -42,6 +43,8 @@ export const queuePrint = asyncHandler(async (req, res) => {
   const branchId = req.user.role === 'admin' ? parseId(req.headers['x-branch-id'], 'branchId') : req.user.branchId;
   const printerType = String(req.headers['x-printer-type'] || '').toLowerCase();
   if (!['bw', 'color'].includes(printerType)) throw new AppError('Choose a black-and-white or colour printer pool', 400);
+  const paperSize = String(req.headers['x-paper-size'] || 'A4');
+  if (!PAPER_SIZES.has(paperSize)) throw new AppError('Choose a supported paper size: A4, A5, Letter, or Legal', 400);
   const copies = Number(req.headers['x-copies'] || 1);
   if (!Number.isInteger(copies) || copies < 1 || copies > 50) throw new AppError('Copies must be from 1 to 50', 400);
   const mimeType = String(req.headers['content-type'] || '').split(';')[0].toLowerCase();
@@ -67,9 +70,9 @@ export const queuePrint = asyncHandler(async (req, res) => {
   const unitPrice = Number(printer.unit_price), total = selection.count * copies * unitPrice;
   const dispatch = await createDispatch({ branchId, printerId: printer.printer_id, serviceId: printer.service_id,
     userId: req.user.id, name, mimeType, pageCount: selection.count, copies,
-    pageRange: selection.range, unitPrice, totalAmount: total, buffer });
+    pageRange: selection.range, paperSize, unitPrice, totalAmount: total, buffer });
   res.status(201).json({ success: true, dispatch, printer: { type: printer.printer_type, poolSize: poolRows.length },
-    quote: { pages: selection.count, copies, unitPrice, totalAmount: total } });
+    quote: { pages: selection.count, copies, paperSize, unitPrice, totalAmount: total } });
 });
 
 export const enqueuePrintDispatch = asyncHandler(async (req, res) => {
