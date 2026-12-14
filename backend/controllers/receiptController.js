@@ -27,7 +27,8 @@ async function loadSale(req) {
 
 async function getBrandName() {
   const result = await pool.query("SELECT setting_value FROM app_settings WHERE setting_key='brand_name'");
-  return result.rows[0]?.setting_value || 'Leonestar Cyber';
+  const savedName = result.rows[0]?.setting_value;
+  return !savedName || savedName === 'Leonestar Cyber' ? 'AegisFlow' : savedName;
 }
 
 export const getReceipt = asyncHandler(async (req, res) => {

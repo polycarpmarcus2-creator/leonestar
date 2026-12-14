@@ -5,7 +5,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 export const getBranding = asyncHandler(async (req, res) => {
   const result = await pool.query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('brand_name','brand_logo_data')");
   const settings = Object.fromEntries(result.rows.map(row => [row.setting_key, row.setting_value]));
-  res.json({ success: true, branding: { name: settings.brand_name || 'Leonestar Cyber', logoData: settings.brand_logo_data || '' } });
+  const savedName = settings.brand_name === 'Leonestar Cyber' ? 'AegisFlow' : settings.brand_name;
+  res.json({ success: true, branding: { name: savedName || 'AegisFlow', logoData: settings.brand_logo_data || '' } });
 });
 
 export const updateBranding = asyncHandler(async (req, res) => {

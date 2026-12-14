@@ -26,7 +26,7 @@ function wrap(text, width = WIDTH) {
   return lines;
 }
 
-export function buildReceiptText({ sale, items, payments, branchLocation, brandName = 'Leonestar Cyber' }) {
+export function buildReceiptText({ sale, items, payments, branchLocation, brandName = 'AegisFlow' }) {
   const when = new Date(sale.created_at).toLocaleString('en-GB', {
     day: '2-digit',
     month: 'short',
