@@ -8,8 +8,8 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
       await client.query(
         `INSERT INTO device_discoveries
            (branch_id, device_key, device_name, device_kind, driver_name, computer_name, is_default,
-            printer_status, work_offline, detected_error_state, last_seen_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW())
+            printer_status, work_offline, detected_error_state, queued_job_count, queued_page_count, last_seen_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
          ON CONFLICT (branch_id, device_key, device_kind) DO UPDATE SET
            device_name = EXCLUDED.device_name,
            driver_name = EXCLUDED.driver_name,
@@ -18,9 +18,12 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
            printer_status = EXCLUDED.printer_status,
            work_offline = EXCLUDED.work_offline,
            detected_error_state = EXCLUDED.detected_error_state,
+           queued_job_count = EXCLUDED.queued_job_count,
+           queued_page_count = EXCLUDED.queued_page_count,
            last_seen_at = NOW()`,
         [branchId, device.key, device.name, device.kind, device.driverName || null, computerName || null,
-          Boolean(device.isDefault), device.printerStatus || null, device.workOffline, device.detectedErrorState]
+          Boolean(device.isDefault), device.printerStatus || null, device.workOffline, device.detectedErrorState,
+          device.queuedJobCount || 0, device.queuedPageCount || 0]
       );
       if (device.kind === 'printer') {
         const isOnline = device.printerStatus === 7 || device.detectedErrorState === 9
@@ -49,7 +52,8 @@ export async function syncDiscoveredDevices({ branchId, computerName, devices })
 export async function listDiscoveredDevices({ branchId = null, onlineWithinMinutes = 3 }) {
   const result = await pool.query(
     `SELECT discovery_id, branch_id, device_key, device_name, device_kind, driver_name,
-            computer_name, is_default, printer_status, work_offline, detected_error_state, last_seen_at,
+            computer_name, is_default, printer_status, work_offline, detected_error_state,
+            queued_job_count, queued_page_count, last_seen_at,
             CASE
               WHEN last_seen_at < NOW() - ($2::int * INTERVAL '1 minute') THEN FALSE
               WHEN device_kind <> 'printer' THEN NULL

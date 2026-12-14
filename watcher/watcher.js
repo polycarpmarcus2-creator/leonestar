@@ -112,6 +112,16 @@ async function discoverWindowsDevices() {
           'Error' { 7; break }
           default { [int]$_.PrinterStatus }
         }
+        $queueJobs = @(Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue)
+        $queuedPages = 0
+        foreach ($queueJob in $queueJobs) {
+          $jobPages = 0
+          if ($queueJob.PSObject.Properties['TotalPages']) {
+            $jobPages = [int]$queueJob.TotalPages
+          }
+          if ($jobPages -lt 1) { $jobPages = 1 }
+          $queuedPages += $jobPages
+        }
         $devices += [pscustomobject]@{
           key = [string]$_.Name
           name = [string]$_.Name
@@ -121,6 +131,8 @@ async function discoverWindowsDevices() {
           printerStatus = [int]$normalizedStatus
           workOffline = [bool]$_.WorkOffline
           detectedErrorState = [int]$_.DetectedErrorState
+          queuedJobCount = $queueJobs.Count
+          queuedPageCount = $queuedPages
         }
       }
     } catch {}

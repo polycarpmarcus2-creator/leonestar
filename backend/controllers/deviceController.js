@@ -29,6 +29,12 @@ export const syncDevices = asyncHandler(async (req, res) => {
       detectedErrorState: kind === 'printer' && Number.isInteger(device.detectedErrorState)
         ? Math.max(0, Math.min(20, device.detectedErrorState))
         : null,
+      queuedJobCount: kind === 'printer' && Number.isInteger(device.queuedJobCount)
+        ? Math.max(0, Math.min(10000, device.queuedJobCount))
+        : 0,
+      queuedPageCount: kind === 'printer' && Number.isInteger(device.queuedPageCount)
+        ? Math.max(0, Math.min(1000000, device.queuedPageCount))
+        : 0,
     };
   });
   await syncDiscoveredDevices({ branchId, computerName: String(req.body.computerName || '').slice(0, 255), devices: clean });

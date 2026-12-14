@@ -30,7 +30,7 @@ export const listPrinters = asyncHandler(async (req, res) => {
 });
 
 export const createPrinter = asyncHandler(async (req, res) => {
-  const { branchId, name, windowsPrinterName, printerType, serviceId } = req.body;
+  const { branchId, name, windowsPrinterName, physicalDeviceKey, printerType, serviceId } = req.body;
 
   if (!name || !String(name).trim()) {
     throw new AppError('name is required', 400);
@@ -38,6 +38,9 @@ export const createPrinter = asyncHandler(async (req, res) => {
 
   if (windowsPrinterName !== undefined && !String(windowsPrinterName).trim()) {
     throw new AppError('Windows printer name cannot be empty', 400);
+  }
+  if (physicalDeviceKey !== undefined && !String(physicalDeviceKey).trim()) {
+    throw new AppError('Physical device group is required', 400);
   }
 
   if (!PRINTER_TYPES.includes(printerType)) {
@@ -49,6 +52,7 @@ export const createPrinter = asyncHandler(async (req, res) => {
     branchId: parseId(branchId, 'branchId'),
     name: String(name).trim(),
     windowsPrinterName: windowsPrinterName ? String(windowsPrinterName).trim() : String(name).trim(),
+    physicalDeviceKey: physicalDeviceKey ? String(physicalDeviceKey).trim() : (windowsPrinterName || name).trim(),
     printerType,
     serviceId: parsedServiceId,
   });
@@ -73,7 +77,7 @@ export const updatePrinter = asyncHandler(async (req, res) => {
     throw new AppError('Printer not found', 404);
   }
 
-  const { name, printerType, serviceId, isActive } = req.body;
+  const { name, printerType, serviceId, isActive, physicalDeviceKey } = req.body;
 
   if (name !== undefined && !String(name).trim()) {
     throw new AppError('name cannot be empty', 400);
@@ -86,12 +90,16 @@ export const updatePrinter = asyncHandler(async (req, res) => {
   if (isActive !== undefined && typeof isActive !== 'boolean') {
     throw new AppError('isActive must be true or false', 400);
   }
+  if (physicalDeviceKey !== undefined && !String(physicalDeviceKey).trim()) {
+    throw new AppError('Physical device group cannot be empty', 400);
+  }
 
   const updated = await changePrinter(printerId, {
     name: name !== undefined ? String(name).trim() : null,
     printerType: printerType !== undefined ? printerType : null,
     serviceId: printerType === 'receipt' ? null : serviceId !== undefined ? parseId(serviceId, 'serviceId') : null,
     isActive: isActive !== undefined ? isActive : null,
+    physicalDeviceKey: physicalDeviceKey !== undefined ? String(physicalDeviceKey).trim() : null,
   });
 
   await logAction({

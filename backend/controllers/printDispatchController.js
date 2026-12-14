@@ -39,8 +39,9 @@ async function toPrintablePdf(buffer, mimeType) {
 
 export const queuePrint = asyncHandler(async (req, res) => {
   if (!Buffer.isBuffer(req.body) || !req.body.length || req.body.length > MAX_FILE_BYTES) throw new AppError('Choose a file up to 12 MB', 400);
-  const printerId = parseId(req.headers['x-printer-id'], 'printerId');
   const branchId = req.user.role === 'admin' ? parseId(req.headers['x-branch-id'], 'branchId') : req.user.branchId;
+  const printerType = String(req.headers['x-printer-type'] || '').toLowerCase();
+  if (!['bw', 'color'].includes(printerType)) throw new AppError('Choose a black-and-white or colour printer pool', 400);
   const copies = Number(req.headers['x-copies'] || 1);
   if (!Number.isInteger(copies) || copies < 1 || copies > 50) throw new AppError('Copies must be from 1 to 50', 400);
   const mimeType = String(req.headers['content-type'] || '').split(';')[0].toLowerCase();
@@ -53,17 +54,21 @@ export const queuePrint = asyncHandler(async (req, res) => {
     `SELECT p.printer_id, p.branch_id, p.service_id, p.name, p.printer_type, p.is_active,
             p.is_online, s.name AS service_name, s.unit_price, s.is_active AS service_active
      FROM printers p JOIN services s ON s.service_id=p.service_id
-     WHERE p.printer_id=$1`, [printerId]
+     WHERE p.branch_id=$1 AND p.printer_type=$2 AND p.is_active=TRUE
+     ORDER BY p.printer_id`, [branchId, printerType]
   );
-  const printer = result.rows[0];
-  if (!printer || !printer.is_active || printer.branch_id !== branchId) throw new AppError('Choose an active printer in this branch', 400);
-  if (!printer.service_active) throw new AppError('The page-rate service for this printer is switched off', 409);
-  if (printer.is_online === false) throw new AppError('That printer is offline. Choose another printer or retry when it is online.', 409);
+  const poolRows = result.rows;
+  if (!poolRows.length) throw new AppError(`No active ${printerType === 'bw' ? 'black-and-white' : 'colour'} printers are configured for this branch`, 409);
+  const pricing = new Set(poolRows.map((row) => `${row.service_id}:${row.unit_price}`));
+  if (pricing.size > 1) throw new AppError('Printers in the same print pool need the same rate service and price. Update Admin → Printers.', 409);
+  const printer = poolRows[0];
+  if (poolRows.every((row) => row.is_online === false)) throw new AppError('All printers in this pool are offline. Check the counter agent and printer queues.', 409);
+  if (!printer.service_active) throw new AppError('The page-rate service for this printer pool is switched off', 409);
   const unitPrice = Number(printer.unit_price), total = selection.count * copies * unitPrice;
   const dispatch = await createDispatch({ branchId, printerId, serviceId: printer.service_id,
     userId: req.user.id, name, mimeType, pageCount: selection.count, copies,
     pageRange: selection.range, unitPrice, totalAmount: total, buffer });
-  res.status(201).json({ success: true, dispatch, printer: { name: printer.name, type: printer.printer_type },
+  res.status(201).json({ success: true, dispatch, printer: { type: printer.printer_type, poolSize: poolRows.length },
     quote: { pages: selection.count, copies, unitPrice, totalAmount: total } });
 });
 

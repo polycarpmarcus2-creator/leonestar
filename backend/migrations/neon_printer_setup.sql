@@ -23,7 +23,9 @@ CREATE TABLE IF NOT EXISTS device_discoveries (
 ALTER TABLE device_discoveries
   ADD COLUMN IF NOT EXISTS printer_status SMALLINT,
   ADD COLUMN IF NOT EXISTS work_offline BOOLEAN,
-  ADD COLUMN IF NOT EXISTS detected_error_state SMALLINT;
+  ADD COLUMN IF NOT EXISTS detected_error_state SMALLINT,
+  ADD COLUMN IF NOT EXISTS queued_job_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS queued_page_count INTEGER NOT NULL DEFAULT 0;
 
 CREATE INDEX IF NOT EXISTS idx_device_discoveries_branch_seen
   ON device_discoveries (branch_id, last_seen_at DESC);
@@ -32,7 +34,14 @@ ALTER TABLE printers
   ADD COLUMN IF NOT EXISTS windows_printer_name VARCHAR(255),
   ADD COLUMN IF NOT EXISTS is_online BOOLEAN,
   ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ,
-  ADD COLUMN IF NOT EXISTS is_receipt_default BOOLEAN NOT NULL DEFAULT FALSE;
+  ADD COLUMN IF NOT EXISTS is_receipt_default BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS physical_device_key VARCHAR(120);
+
+UPDATE printers
+SET physical_device_key = COALESCE(NULLIF(BTRIM(windows_printer_name), ''), name)
+WHERE physical_device_key IS NULL OR BTRIM(physical_device_key) = '';
+
+ALTER TABLE printers ALTER COLUMN physical_device_key SET NOT NULL;
 
 ALTER TABLE branches
   ADD COLUMN IF NOT EXISTS watcher_last_seen_at TIMESTAMPTZ;

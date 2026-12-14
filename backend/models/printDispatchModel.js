@@ -33,14 +33,44 @@ export async function claimDispatch(branchId) {
     await client.query('BEGIN');
     const selected = await client.query(
       `SELECT d.dispatch_id, d.original_name, d.page_count, d.copies, d.page_range,
-              d.document_data, d.dispatch_type, COALESCE(p.windows_printer_name,p.name) AS printer_name, p.printer_type
+              d.document_data, d.dispatch_type, p.printer_type, d.service_id
        FROM print_dispatches d JOIN printers p ON p.printer_id = d.printer_id
        WHERE d.branch_id = $1 AND d.status = 'queued'
        ORDER BY d.created_at LIMIT 1 FOR UPDATE OF d SKIP LOCKED`, [branchId]
     );
-    const job = selected.rows[0];
-    if (!job) { await client.query('COMMIT'); return null; }
-    await client.query("UPDATE print_dispatches SET status='printing' WHERE dispatch_id=$1", [job.dispatch_id]);
+    const queued = selected.rows[0];
+    if (!queued) { await client.query('COMMIT'); return null; }
+    const candidateResult = await client.query(
+      `SELECT p.printer_id, COALESCE(p.windows_printer_name,p.name) AS printer_name,
+              p.printer_type, p.physical_device_key
+       FROM printers p
+       LEFT JOIN device_discoveries current_queue
+         ON current_queue.branch_id=p.branch_id AND current_queue.device_kind='printer'
+        AND LOWER(current_queue.device_name)=LOWER(COALESCE(p.windows_printer_name,p.name))
+       LEFT JOIN LATERAL (
+         SELECT SUM(COALESCE(dd.queued_job_count,0)) AS active_jobs,
+                SUM(COALESCE(dd.queued_page_count,0)) AS waiting_pages
+         FROM printers sibling
+         LEFT JOIN device_discoveries dd
+           ON dd.branch_id=sibling.branch_id AND dd.device_kind='printer'
+          AND LOWER(dd.device_name)=LOWER(COALESCE(sibling.windows_printer_name,sibling.name))
+         WHERE sibling.branch_id=p.branch_id
+           AND sibling.physical_device_key=p.physical_device_key
+           AND sibling.is_active=TRUE
+       ) workload ON TRUE
+       WHERE p.branch_id=$1 AND p.printer_type=$2 AND p.service_id=$3
+         AND p.is_active=TRUE AND p.is_online IS DISTINCT FROM FALSE
+       ORDER BY COALESCE(workload.waiting_pages,0), COALESCE(workload.active_jobs,0),
+                COALESCE(current_queue.queued_page_count,0), p.printer_id
+       LIMIT 1`, [branchId, queued.printer_type, queued.service_id]
+    );
+    const printer = candidateResult.rows[0];
+    if (!printer) { await client.query('COMMIT'); return null; }
+    const job = { ...queued, ...printer };
+    await client.query(
+      "UPDATE print_dispatches SET status='printing', printer_id=$2 WHERE dispatch_id=$1",
+      [job.dispatch_id, printer.printer_id]
+    );
     await client.query('COMMIT');
     return { ...job, document_data: job.document_data?.toString('base64') };
   } catch (error) { await client.query('ROLLBACK'); throw error; }
