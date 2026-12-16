@@ -274,3 +274,10 @@
 .print-workflow .quick-link{border-color:#dce5ed;color:#245f8a}.print-workflow .quick-link>i{color:#287fbd}
 .file-preview{border-color:#dce5ed;box-shadow:0 8px 22px rgba(24,48,74,.06)}.file-preview-heading,.payment-panel-heading{color:#15263b}.file-preview-heading button{background:#eaf5fc;color:#245f8a}.file-preview-frame,.file-preview-image-wrap{border-color:#dce5ed;background:#f4f8fb}.file-preview-caption strong{color:#15263b}
 .payment-panel{border-color:#dce5ed}.payment-panel-heading i{color:#287fbd}.payment-help{color:#64748b}.change-due{color:#17689f}
+
+/* Keep print workspace spacing aligned with shared app pages. */
+.print-page{max-width:1480px;padding:clamp(1.15rem,2.7vw,2.4rem) clamp(1rem,2.2vw,2rem) 3.25rem}
+.print-step-card,.print-receipt-card{border-radius:1rem!important;box-shadow:0 5px 20px rgba(24,48,74,.045)!important}
+.print-step-card:hover,.print-receipt-card:hover{box-shadow:0 10px 28px rgba(24,48,74,.075)!important}
+.printer-pool-option{border-radius:.9rem}.printer-pool-option:focus-visible,.print-action:focus-visible{outline:3px solid rgba(40,127,189,.35);outline-offset:2px}
+@media(max-width:767px){.print-page{padding:1.1rem .9rem 2rem}}
