@@ -256,3 +256,21 @@
 .payment-panel .form-control, .payment-panel .form-select { min-height: 2.55rem; padding: .5rem .65rem; font-size: .8rem; }
 .payment-help { color: #778579; font-size: .68rem; line-height: 1.45; }
 .change-due { color: #3f7047; font-size: .76rem; font-weight: 750; }
+
+/* Print workflow follows the shared navy and sky-blue system. */
+.print-workflow{--print-ink:#15263b;--print-muted:#64748b;--print-green:#287fbd;--print-green-dark:#17689f;--print-paper:#fff;--print-line:#dce5ed;min-height:100vh;background:#f8fafc;color:#15263b}
+.print-workflow:before{background:radial-gradient(ellipse at 12% 8%,rgba(195,228,249,.3),transparent 48%)!important;background-size:100% 100%!important}
+.print-workflow .navbar{background:#fff!important;border-bottom:1px solid #dce5ed;box-shadow:0 2px 10px rgba(24,48,74,.05)!important}
+.print-workflow .print-nav-context{color:#15263b}.print-workflow .print-nav-context a{border-color:#dce5ed;color:#245f8a}.print-workflow .print-nav-context a:hover{background:#eaf5fc}
+.print-step-card,.print-receipt-card{border-color:#dce5ed!important;background:#fff!important;box-shadow:0 8px 28px rgba(24,48,74,.07)!important}
+.print-step-number{border-color:#dce5ed;background:#eaf5fc;color:#17689f}
+.print-workflow .eyebrow{color:#287fbd}.print-workflow .section-title,.print-step-heading h2{color:#15263b}.print-workflow .form-label{color:#334b62}
+.print-workflow .form-control,.print-workflow .form-select{border-color:#dce5ed;color:#15263b}.print-workflow .form-control:focus,.print-workflow .form-select:focus{border-color:#71b5e2;box-shadow:0 0 0 .2rem rgba(40,127,189,.15)}
+.printer-pool-option{border-color:#dce5ed;color:#15263b}.printer-pool-option:hover{border-color:#9bc9e5;box-shadow:0 9px 20px rgba(40,127,189,.08)}.printer-pool-option.selected{border-color:#71b5e2;background:#f2f9fe}
+.pool-icon,.printer-pool-option.color .pool-icon{background:#eaf5fc;color:#287fbd}.pool-check,.printer-status-note>i,.pool-empty i{color:#287fbd}
+.branch-badge,.branch-chip{border-color:#dce5ed;background:#f8fafc}.branch-badge>i,.branch-badge strong,.branch-chip>i,.change-branch{color:#287fbd}
+.print-quote{border-color:#dce5ed;background:#f8fafc;color:#64748b}.print-quote>i,.quote-file i,.receipt-state i{color:#287fbd}.print-quote.is-ready{border-color:#b7d8ee;background:#f2f9fe;color:#15263b}.print-quote>strong{color:#17689f}
+.print-action{background:#287fbd;box-shadow:0 7px 16px rgba(40,127,189,.16)}.print-action:hover{background:#17689f}
+.print-workflow .quick-link{border-color:#dce5ed;color:#245f8a}.print-workflow .quick-link>i{color:#287fbd}
+.file-preview{border-color:#dce5ed;box-shadow:0 8px 22px rgba(24,48,74,.06)}.file-preview-heading,.payment-panel-heading{color:#15263b}.file-preview-heading button{background:#eaf5fc;color:#245f8a}.file-preview-frame,.file-preview-image-wrap{border-color:#dce5ed;background:#f4f8fb}.file-preview-caption strong{color:#15263b}
+.payment-panel{border-color:#dce5ed}.payment-panel-heading i{color:#287fbd}.payment-help{color:#64748b}.change-due{color:#17689f}
