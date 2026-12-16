@@ -1,10 +1,67 @@
 import { api } from './api.js';
 import { initPage } from './layout.js';
 import { money, showAlert } from './format.js';
-const user=await initPage();if(!user)throw new Error('Authentication required');
-document.getElementById('welcomeName').textContent=user.fullName?.split(' ')[0]||'there';document.getElementById('welcomeDate').textContent=new Intl.DateTimeFormat('en-KE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());if(user.role==='admin'){document.querySelector('.admin-shortcut')?.classList.remove('d-none');document.querySelector('.admin-report')?.classList.remove('d-none');document.querySelector('.admin-unbilled')?.classList.remove('d-none');loadAdminSnapshot();loadUnbilled()}
+const user = await initPage();
+if (!user) throw new Error('Authentication required');
+
+function displayName(name) {
+  return (name || 'there').trim().toLocaleLowerCase('en-KE')
+    .replace(/(^|[\s'-])\p{L}/gu, (letter) => letter.toLocaleUpperCase('en-KE'));
+}
+
+const fullName = displayName(user.fullName);
+document.getElementById('welcomeName').textContent = fullName.split(/\s+/)[0] || 'there';
+const now = new Date();
+document.getElementById('welcomeDate').textContent = [
+  new Intl.DateTimeFormat('en-KE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now),
+  `Local time ${new Intl.DateTimeFormat('en-KE', { hour: 'numeric', minute: '2-digit' }).format(now)}`,
+].join(' · ');
+
+if (user.role === 'admin') {
+  document.querySelector('.admin-shortcut')?.classList.remove('d-none');
+  document.querySelector('.admin-report')?.classList.remove('d-none');
+  document.querySelector('.admin-unbilled')?.classList.remove('d-none');
+  loadAdminSnapshot();
+  loadUnbilled();
+}
+
 function renderMix(rows){const methods=['cash','mpesa'];const totals=Object.fromEntries(methods.map(m=>[m,Number(rows.find(r=>r.method===m)?.total||0)]));const sum=Object.values(totals).reduce((a,b)=>a+b,0);document.getElementById('paymentMix').innerHTML=methods.map(m=>{const pct=sum?Math.round(totals[m]/sum*100):0;const label=m==='mpesa'?'M-Pesa':'Cash';return `<div class="payment-row"><span>${label}</span><div class="progress" role="progressbar" aria-label="${label}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:${pct}%"></div></div><strong>${money(totals[m])}</strong></div>`}).join('')+(sum?'':'<div class="small text-muted mt-3">No completed payments today.</div>')}
-try{const data=await api('/reports/my-day');const t=data.totals||{},rows=Array.isArray(data.byMethod)?data.byMethod:[];document.getElementById('statCount').textContent=Number(t.sales_count||0).toLocaleString('en-KE');document.getElementById('statRevenue').textContent=money(t.revenue||0);for(const [id,m] of [['statCash','cash'],['statMpesa','mpesa']])document.getElementById(id).textContent=money(rows.find(r=>r.method===m)?.total||0);renderMix(rows)}catch(e){showAlert('homeAlert',e.message);for(const id of ['statCount','statRevenue','statCash','statMpesa'])document.getElementById(id).textContent='—';document.getElementById('paymentMix').textContent='Payment totals are unavailable right now.'}
+try {
+  const data = await api('/reports/my-day');
+  const totals = data.totals || {};
+  const byMethod = Array.isArray(data.byMethod) ? data.byMethod : [];
+  const count = Number(totals.sales_count || 0);
+  const revenue = Number(totals.revenue || 0);
+  const cash = Number(byMethod.find((row) => row.method === 'cash')?.total || 0);
+  const mpesa = Number(byMethod.find((row) => row.method === 'mpesa')?.total || 0);
+  const paymentsTotal = cash + mpesa;
+  const cashPercent = paymentsTotal ? Math.round((cash / paymentsTotal) * 100) : 0;
+  const mpesaPercent = paymentsTotal ? 100 - cashPercent : 0;
+
+  document.getElementById('statCount').textContent = count.toLocaleString('en-KE');
+  document.getElementById('statCountContext').textContent = `${count} receipt${count === 1 ? '' : 's'} issued today`;
+  document.getElementById('statRevenue').textContent = money(revenue);
+  document.getElementById('statRevenueContext').textContent = paymentsTotal
+    ? `${cashPercent}% cash · ${mpesaPercent}% M-Pesa`
+    : 'No payments recorded today';
+  document.getElementById('statCash').textContent = money(cash);
+  document.getElementById('statMpesa').textContent = money(mpesa);
+  document.getElementById('shiftHeadline').textContent = `Counter is online — ${count} sale${count === 1 ? '' : 's'} logged today`;
+  document.getElementById('shiftSummary').textContent = count
+    ? `Average basket: ${money(revenue / count)} · Ready for the next checkout.`
+    : 'No completed sales yet · Scan an item or start a new sale.';
+  renderMix(byMethod);
+} catch (error) {
+  showAlert('homeAlert', error.message);
+  for (const id of ['statCount', 'statRevenue', 'statCash', 'statMpesa']) {
+    document.getElementById(id).textContent = '—';
+  }
+  document.getElementById('statCountContext').textContent = 'Today’s receipts unavailable';
+  document.getElementById('statRevenueContext').textContent = 'Payment mix unavailable';
+  document.getElementById('shiftHeadline').textContent = 'Daily sales status unavailable';
+  document.getElementById('shiftSummary').textContent = 'Reconnect to refresh today’s completed sales.';
+  document.getElementById('paymentMix').textContent = 'Payment totals are unavailable right now.';
+}
 
 async function loadAdminSnapshot(){try{const end=new Date(),start=new Date(end);start.setDate(end.getDate()-6);const iso=d=>{const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,10)};const report=await api(`/reports/summary?from=${iso(start)}&to=${iso(end)}`);const days=Array.isArray(report.byDay)?report.byDay:[];const max=Math.max(1,...days.map(d=>Number(d.revenue)||0));const revenue=days.reduce((sum,d)=>sum+(Number(d.revenue)||0),0);document.getElementById('adminRevenue').textContent=money(revenue);const map=new Map(days.map(d=>[d.day,d]));const all=Array.from({length:7},(_,i)=>{const date=new Date(start);date.setDate(start.getDate()+i);return {key:iso(date),date}});document.getElementById('revenueChart').innerHTML=all.map(({key,date})=>{const value=Number(map.get(key)?.revenue||0),height=value?Math.max(4,value/max*100):2,label=new Intl.DateTimeFormat('en-KE',{weekday:'short'}).format(date);return `<div class="chart-column" title="${label}: ${money(value)}"><span class="chart-bar" style="height:${height}%" role="img" aria-label="${label}: ${money(value)}"></span><span class="chart-label">${label}</span></div>`}).join('');document.getElementById('adminReportNote').textContent=days.length?'Completed sales across all branches.':'No completed sales in this period.'}catch(error){document.getElementById('adminReportNote').textContent='Admin report unavailable: '+error.message}}
 

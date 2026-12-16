@@ -29,7 +29,7 @@
     <main class="container dashboard page-enter">
       <section class="welcome">
         <div>
-          <div class="eyebrow">Your workspace</div>
+          <div class="eyebrow">AEGISFLOW POS <span aria-hidden="true">•</span> LIVE TODAY</div>
           <h1 class="h2 mb-1">
             Welcome back, <span id="welcomeName">there</span>
           </h1>
@@ -40,44 +40,44 @@
         >
       </section>
       <div id="homeAlert" class="alert d-none" role="alert"></div>
-      <section class="hero-panel card mb-4">
-        <div class="eyebrow text-white-50">Today at a glance</div>
-        <h2 class="h4 mt-1 mb-2">Keep the counter moving</h2>
-        <p class="mb-0 text-white-50">
-          Your totals update from completed transactions.
+      <section class="hero-panel card mb-4" aria-live="polite" aria-atomic="true">
+        <div class="eyebrow text-white-50" id="shiftEyebrow">DAILY OPERATIONS</div>
+        <h2 class="h4 mt-1 mb-2" id="shiftHeadline">Everything is ready for checkout</h2>
+        <p class="mb-0 text-white-50" id="shiftSummary">
+          Scan a barcode, check stock with Assistant, or start a new sale.
         </p>
       </section>
       <section class="row g-3 mb-4" aria-label="Today's statistics">
         <div class="col-6 col-xl-3">
           <article class="card stat-card">
             <div class="stat-icon"><i class="bi bi-receipt"></i></div>
-            <div class="stat-label">Completed sales</div>
+            <div class="stat-label">Transactions</div>
             <div class="stat-value" id="statCount">—</div>
-            <small class="text-muted">Today</small>
+            <small id="statCountContext" class="text-muted">Receipts issued today</small>
           </article>
         </div>
         <div class="col-6 col-xl-3">
           <article class="card stat-card">
             <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
-            <div class="stat-label">My revenue</div>
+            <div class="stat-label">Total Sales Today</div>
             <div class="stat-value" id="statRevenue">—</div>
-            <small class="text-muted">Today</small>
+            <small id="statRevenueContext" class="text-muted">Cash and M-Pesa mix today</small>
           </article>
         </div>
         <div class="col-6 col-xl-3">
           <article class="card stat-card">
             <div class="stat-icon"><i class="bi bi-wallet2"></i></div>
-            <div class="stat-label">Cash received</div>
+            <div class="stat-label">Cash Received</div>
             <div class="stat-value" id="statCash">—</div>
-            <small class="text-muted">Today</small>
+            <small id="statCashContext" class="text-muted">Cash payments recorded today</small>
           </article>
         </div>
         <div class="col-6 col-xl-3">
           <article class="card stat-card">
             <div class="stat-icon"><i class="bi bi-phone"></i></div>
-            <div class="stat-label">M-Pesa received</div>
+            <div class="stat-label">M-Pesa Received</div>
             <div class="stat-value" id="statMpesa">—</div>
-            <small class="text-muted">Today</small>
+            <small id="statMpesaContext" class="text-muted">Completed M-Pesa payments</small>
           </article>
         </div>
       </section>

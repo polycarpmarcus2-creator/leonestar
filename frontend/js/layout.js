@@ -50,7 +50,7 @@ function buildNavbar(user) {
     : '';
 
   return `
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <nav class="navbar navbar-expand-lg navbar-light bg-white">
     <div class="container-fluid">
       <a class="navbar-brand brand-center" href="/home.html" aria-label="AegisFlow home">
         <span class="app-logo-crop"><img src="/assets/icons/aegisflow-192.png" alt="AegisFlow logo" /></span>
@@ -65,9 +65,9 @@ function buildNavbar(user) {
           ${adminMenu}
         </ul>
         <div class="dropdown">
-          <a class="btn btn-outline-light btn-sm dropdown-toggle" href="#" data-bs-toggle="dropdown">
+          <a class="btn btn-outline-primary btn-sm dropdown-toggle user-menu-pill" href="#" data-bs-toggle="dropdown">
             <i class="bi bi-person-circle me-1"></i><span id="navUserName"></span>
-            <span class="badge text-bg-info ms-1" id="navUserRole"></span>
+            <span class="badge rounded-pill text-bg-light border ms-1" id="navUserRole"></span>
           </a>
           <ul class="dropdown-menu dropdown-menu-end">
             <li>
@@ -115,8 +115,11 @@ function buildNavbar(user) {
 }
 
 function wireNavbar(user) {
-  document.getElementById('navUserName').textContent = user.fullName;
-  document.getElementById('navUserRole').textContent = user.role;
+  const displayName = (user.fullName || 'User').trim().toLocaleLowerCase('en-KE')
+    .replace(/(^|[\s'-])\p{L}/gu, (letter) => letter.toLocaleUpperCase('en-KE'));
+  document.getElementById('navUserName').textContent = displayName;
+  const role = user.role || 'staff';
+  document.getElementById('navUserRole').textContent = `Role: ${role.charAt(0).toLocaleUpperCase('en-KE')}${role.slice(1)}`;
 
   document.getElementById('logoutButton').addEventListener('click', logout);
   document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
