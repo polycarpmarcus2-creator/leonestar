@@ -1,4 +1,5 @@
 import { initPage } from './layout.js';
+import { api } from './api.js';
 
 const user = await initPage();
 if (!user) throw new Error('Authentication required');
@@ -22,19 +23,12 @@ let streamTimer = null;
 let toastTimer = null;
 let paletteIndex = 0;
 let activeModel = 'AegisFlow Assistant';
+let requestController = null;
 
 const openingMessages = [
   {
     role: 'assistant',
-    content: 'Good morning! I can help you think through counter workflows, printer setup, and simple business reports. What would you like to work on?',
-  },
-  {
-    role: 'user',
-    content: 'Help me make a quick checklist for handling a customer print job.',
-  },
-  {
-    role: 'assistant',
-    content: '## A simple print-job checklist\n\n1. **Confirm the file** and ask which pages the customer needs.\n2. **Choose the printer** and confirm black-and-white or colour.\n3. **Confirm copies and price** before sending the job.\n4. **Check the output** and hand it over with the receipt.\n\nFor example, a 6-page black-and-white job at KSh 10 per page is **KSh 60**.\n\n```js\nfunction calculatePrintPrice(pages, ratePerPage) {\n  return Math.max(0, pages) * Math.max(0, ratePerPage);\n}\n\nconst total = calculatePrintPrice(6, 10);\nconsole.log(`Total: KSh ${total}`);\n```\n\nKeep the customer’s file private and remove temporary copies when the job is complete.',
+    content: 'Hello! I’m the Leonestar Cyber POS assistant. I can help with checkout, print jobs, printers, receipts, and using the system. What do you need?',
   },
 ];
 
@@ -168,33 +162,47 @@ function setGenerating(value) {
   sendButton.innerHTML = value ? '<i class="bi bi-stop-fill"></i>' : '<i class="bi bi-arrow-up"></i>';
 }
 
-function responseFor(prompt, attachmentCount = selectedFiles.length) {
-  const options = [];
-  if (document.getElementById('webSearchToggle').getAttribute('aria-pressed') === 'true') options.push('Web search is selected');
-  if (document.getElementById('deepThinkToggle').getAttribute('aria-pressed') === 'true') options.push('Deep think is selected');
-  if (attachmentCount) options.push(`${attachmentCount} attachment${attachmentCount === 1 ? '' : 's'} included`);
-  const intro = options.length ? `${options.join(' · ')}. ` : '';
-  const trimmed = prompt.trim();
-  if (/price|cost|page|print/i.test(trimmed)) {
-    return [
-      `${intro}Here is a practical way to handle that print request:`,
-      '',
-      '1. Confirm the **page range**, colour setting, and number of copies.',
-      '2. Choose the matching printer and rate.',
-      '3. Show the calculated total before printing.',
-      '',
-      '```js',
-      'function quotePrint(pages, copies, rate) {',
-      '  return pages * copies * rate;',
-      '}',
-      '',
-      'quotePrint(6, 1, 10); // KSh 60',
-      '```',
-      '',
-      'This is a local interface preview. A live assistant response will need a backend connection.',
-    ].join('\n');
+function serializeFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read ' + file.name));
+    reader.onload = () => resolve({
+      name: file.name,
+      mimeType: file.type || 'application/octet-stream',
+      data: String(reader.result).split(',')[1] || '',
+    });
+    reader.readAsDataURL(file);
+  });
+}
+
+async function generateAssistantReply(assistantMessage, prompt, history, files = []) {
+  const controller = new AbortController();
+  requestController = controller;
+  setGenerating(true);
+  try {
+    const attachments = await Promise.all(files.map(serializeFile));
+    const response = await api('/assistant/chat', {
+      method: 'POST',
+      signal: controller.signal,
+      body: {
+        messages: [...history, { role: 'user', content: prompt }],
+        attachments,
+        mode: activeModel,
+        webSearch: document.getElementById('webSearchToggle').getAttribute('aria-pressed') === 'true',
+      },
+    });
+    if (controller.signal.aborted) return;
+    requestController = null;
+    streamText(assistantMessage, response.reply);
+  } catch (error) {
+    if (controller.signal.aborted || error.name === 'AbortError') return;
+    requestController = null;
+    assistantMessage.streaming = false;
+    assistantMessage.content = 'I couldn’t get a response from Gemini. ' + error.message;
+    setGenerating(false);
+    renderConversation();
+    showToast(error.message || 'Assistant request failed');
   }
-  return `${intro}I’ve got your message: “${trimmed}”\n\nI can help turn that into a clear next step. In a live version, AegisFlow would send this message to its assistant service and stream the response back here. For now, this response is generated locally to demonstrate the chat interface.`;
 }
 
 function streamText(message, text) {
@@ -219,10 +227,15 @@ function streamText(message, text) {
 }
 
 function stopStream(finished = false) {
+  if (requestController) requestController.abort();
+  requestController = null;
   if (streamTimer) window.clearInterval(streamTimer);
   streamTimer = null;
   const active = messages.find((message) => message.streaming);
-  if (active) active.streaming = false;
+  if (active) {
+    active.streaming = false;
+    if (!finished && !active.content) active.content = 'Response stopped.';
+  }
   setGenerating(false);
   if (active) renderConversation();
   if (finished) textarea.focus();
@@ -232,9 +245,12 @@ function sendMessage() {
   if (generating) { stopStream(); return; }
   const prompt = textarea.value.trim();
   if (!prompt && selectedFiles.length === 0) { textarea.focus(); return; }
-  const attachmentCount = selectedFiles.length;
-  const fileNote = selectedFiles.length ? `\n\nAttachments: ${selectedFiles.map((file) => file.name).join(', ')}` : '';
-  messages.push(makeMessage('user', `${prompt || 'Please review these attachments.'}${fileNote}`));
+  const files = [...selectedFiles];
+  const history = messages.filter((message) => !message.streaming).slice(-12)
+    .map(({ role, content }) => ({ role, content }));
+  const basePrompt = prompt || 'Please review the attached file(s).';
+  const visibleContent = basePrompt + (files.length ? '\n\nAttachments: ' + files.map((file) => file.name).join(', ') : '');
+  messages.push(makeMessage('user', visibleContent, { attachments: files }));
   selectedFiles.length = 0;
   renderAttachments();
   textarea.value = '';
@@ -242,7 +258,7 @@ function sendMessage() {
   const assistantMessage = makeMessage('assistant', '', { streaming: true });
   messages.push(assistantMessage);
   renderConversation();
-  streamText(assistantMessage, responseFor(prompt || 'Review attached files', attachmentCount));
+  generateAssistantReply(assistantMessage, basePrompt, history, files);
 }
 
 function resizeTextarea() {
@@ -314,7 +330,7 @@ function setModel(model) {
   document.getElementById('currentModel').textContent = model;
   modelMenu.querySelectorAll('[data-model]').forEach((button) => button.classList.toggle('selected', button.dataset.model === model));
   closeModelMenu();
-  showToast(`${model} selected for this preview`);
+  showToast(model + ' selected');
 }
 
 function toggleSidebar() {
@@ -449,10 +465,12 @@ conversation.addEventListener('click', async (event) => {
     if (userMessage) {
       const userPrompt = userMessage.content.split('\n\nAttachments:')[0];
       const messageIndex = messages.indexOf(userMessage);
+      const priorMessages = messages.slice(0, messageIndex).filter((item) => !item.streaming)
+        .map(({ role, content }) => ({ role, content }));
       messages.splice(messageIndex + 1);
       const replacement = makeMessage('assistant', '', { streaming: true });
       messages.push(replacement);
-      streamText(replacement, responseFor(userPrompt));
+      generateAssistantReply(replacement, userPrompt, priorMessages, userMessage.attachments || []);
     }
   }
   if (action === 'up' || action === 'down') {
@@ -469,5 +487,20 @@ document.querySelectorAll('.history-item').forEach((item) => item.addEventListen
 }));
 
 messages.push(...openingMessages.map((message) => makeMessage(message.role, message.content)));
+async function checkAssistantStatus() {
+  const indicator = document.getElementById('assistantStatus');
+  if (!indicator) return;
+  try {
+    const status = await api('/assistant/status');
+    indicator.innerHTML = status.configured
+      ? '<span></span> Gemini configured'
+      : '<span></span> Assistant not configured';
+    indicator.classList.toggle('is-offline', !status.configured);
+  } catch {
+    indicator.innerHTML = '<span></span> Assistant unavailable';
+    indicator.classList.add('is-offline');
+  }
+}
+checkAssistantStatus();
 modelMenu.querySelector(`[data-model="${activeModel}"]`)?.classList.add('selected');
 renderConversation();

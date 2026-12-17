@@ -32,7 +32,7 @@
         <button class="history-item active" type="button"><i class="bi bi-chat-left-text"></i><span>Counter workflow ideas</span></button>
         <button class="history-item" type="button"><i class="bi bi-chat-left-text"></i><span>Printer setup notes</span></button>
         <button class="history-item" type="button"><i class="bi bi-chat-left-text"></i><span>Weekly sales summary</span></button>
-        <div class="sidebar-bottom"><span class="sidebar-status-dot"></span><span>Workspace assistant</span><span class="sidebar-demo-tag">PREVIEW</span></div>
+        <div class="sidebar-bottom"><span class="sidebar-status-dot"></span><span>Cyber POS assistant</span><span class="sidebar-demo-tag">GEMINI</span></div>
       </aside>
       <div class="assistant-main">
         <header class="assistant-topbar">
@@ -47,7 +47,7 @@
               </div>
             </div>
           </div>
-          <div class="topbar-right"><span class="preview-indicator"><span></span> UI preview</span><button class="icon-button" id="openPalette" type="button" aria-label="Open command palette" title="Command palette (Ctrl or Cmd + K)"><i class="bi bi-command"></i></button></div>
+          <div class="topbar-right"><span class="preview-indicator" id="assistantStatus"><span></span> Connecting to Gemini</span><button class="icon-button" id="openPalette" type="button" aria-label="Open command palette" title="Command palette (Ctrl or Cmd + K)"><i class="bi bi-command"></i></button></div>
         </header>
         <section class="conversation-scroll" id="conversationScroll" aria-label="Conversation">
           <div class="conversation-content" id="conversationContent" aria-live="polite"></div>
@@ -59,7 +59,7 @@
             <div class="composer-toolbar">
               <div class="toolbar-left">
                 <button class="composer-tool attach-button" id="attachButton" type="button" aria-label="Attach files"><i class="bi bi-paperclip"></i><span>Attach</span></button>
-                <input id="fileInput" type="file" multiple hidden />
+                <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,text/plain,text/csv" multiple hidden />
                 <span class="toolbar-divider"></span>
                 <button class="toggle-pill" id="webSearchToggle" type="button" aria-pressed="false"><i class="bi bi-globe2"></i><span>Web search</span></button>
                 <button class="toggle-pill" id="deepThinkToggle" type="button" aria-pressed="false"><i class="bi bi-lightbulb"></i><span>Deep think</span></button>
@@ -67,7 +67,7 @@
               <button class="send-button" id="sendButton" type="button" aria-label="Send message" title="Send message"><i class="bi bi-arrow-up"></i></button>
             </div>
           </div>
-          <div class="composer-disclaimer">Preview mode · Messages and attachments stay in this browser session.</div>
+          <div class="composer-disclaimer">Gemini processes assistant requests. Avoid sharing passwords or sensitive customer information.</div>
         </footer>
       </div>
     </main>

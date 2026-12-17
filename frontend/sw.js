@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aegisflow-shell-v1';
+const CACHE_NAME = 'aegisflow-shell-v2';
 const APP_SHELL = [
   '/', '/login.html', '/home.html', '/admin.html', '/branding.html', '/checkout.html',
   '/assistant.html', '/print.html', '/receipt.html', '/sales.html', '/staff.html',

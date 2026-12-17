@@ -41,7 +41,7 @@ export function logout() {
 }
 
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, signal } = {}) {
   const headers = {};
   const token = getToken();
 
@@ -60,6 +60,7 @@ export async function api(path, { method = 'GET', body } = {}) {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
     });
   } catch (error) {
     throw new Error('Cannot reach the server. Check that the backend is running.');
