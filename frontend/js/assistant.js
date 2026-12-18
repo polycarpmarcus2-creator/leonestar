@@ -22,7 +22,7 @@ let generating = false;
 let streamTimer = null;
 let toastTimer = null;
 let paletteIndex = 0;
-let activeModel = 'Leonestar Assistant';
+let activeModel = 'AegisFlow Assistant';
 let requestController = null;
 
 const openingMessages = [
