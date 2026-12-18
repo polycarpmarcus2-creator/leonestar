@@ -42,7 +42,7 @@ router.get('/status', (req, res) => {
 router.post('/chat', async (req, res, next) => {
   try {
     enforceRateLimit(req.user.id);
-    const { messages, attachments = [], mode = 'AegisFlow Assistant', webSearch = false } = req.body || {};
+    const { messages, attachments = [], mode = 'Leonestar Assistant', webSearch = false } = req.body || {};
     if (!Array.isArray(messages) || !messages.length || messages.length > 16) throw new AppError('Send a message to start a conversation.', 400);
     const safeMessages = messages.map((entry) => {
       const role = entry?.role;
