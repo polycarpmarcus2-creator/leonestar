@@ -1,8 +1,8 @@
-const CACHE_NAME = 'aegisflow-shell-v2';
+const CACHE_NAME = 'aegisflow-shell-v3';
 const APP_SHELL = [
   '/', '/login.html', '/home.html', '/admin.html', '/branding.html', '/checkout.html', '/shift.html',
   '/assistant.html', '/print.html', '/receipt.html', '/sales.html', '/staff.html',
-  '/manifest.webmanifest', '/css/style.css',
+  '/manifest.webmanifest', '/css/style.css', '/css/assistant.css',
   '/js/admin.js', '/js/api.js', '/js/assistant.js', '/js/brand.js', '/js/branding.js',
   '/js/checkout.js', '/js/format.js', '/js/home.js', '/js/layout.js', '/js/login.js', '/js/shift.js',
   '/js/print.js', '/js/pwa.js', '/js/receipt.js', '/js/sales.js', '/js/staff.js',

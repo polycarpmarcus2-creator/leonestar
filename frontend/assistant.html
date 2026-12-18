@@ -70,6 +70,26 @@
           <div class="composer-disclaimer">Gemini processes assistant requests. Avoid sharing passwords or sensitive customer information.</div>
         </footer>
       </div>
+      <aside class="assistant-context" aria-label="Live counter context">
+        <div class="context-heading"><span class="context-live-dot"></span><span>LIVE COUNTER CONTEXT</span><button id="refreshContext" class="context-refresh" type="button" aria-label="Refresh live counter context" title="Refresh"><i class="bi bi-arrow-clockwise"></i></button></div>
+        <section class="context-card">
+          <div class="context-card-heading"><span class="context-icon"><i class="bi bi-printer"></i></span><div><strong>Printers & hardware</strong><small id="contextDeviceCaption">Loading device status…</small></div></div>
+          <div class="context-device-list" id="contextDevices"><div class="context-loading">Checking devices…</div></div>
+        </section>
+        <section class="context-card">
+          <div class="context-card-heading"><span class="context-icon context-icon-blue"><i class="bi bi-activity"></i></span><div><strong>Counter snapshot</strong><small>For your account today</small></div></div>
+          <div class="context-metric"><span>Pending print jobs</span><strong id="contextPendingJobs">—</strong></div>
+          <div class="context-metric"><span>Your sales today</span><strong id="contextSalesToday">—</strong></div>
+          <div class="context-updated" id="contextUpdated">Waiting for live data</div>
+        </section>
+        <section class="context-card context-actions-card">
+          <div class="context-card-heading"><span class="context-icon context-icon-blue"><i class="bi bi-lightning-charge"></i></span><div><strong>Quick actions</strong><small>Open a POS workspace</small></div></div>
+          <a class="context-action" href="/checkout.html"><span>Start a sale</span><i class="bi bi-arrow-up-right"></i></a>
+          <a class="context-action" href="/print.html"><span>Open print queue</span><i class="bi bi-arrow-up-right"></i></a>
+          <a class="context-action" href="/shift.html"><span>View shift cash-up</span><i class="bi bi-arrow-up-right"></i></a>
+        </section>
+        <div class="context-footnote"><i class="bi bi-info-circle"></i><span>Live values are read from your POS account. Printer details appear when a counter agent is connected.</span></div>
+      </aside>
     </main>
     <div class="palette-backdrop" id="paletteBackdrop" hidden>
       <section class="command-palette" role="dialog" aria-modal="true" aria-labelledby="paletteTitle">

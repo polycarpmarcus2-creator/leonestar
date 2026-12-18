@@ -1,5 +1,6 @@
 import { initPage } from './layout.js';
 import { api } from './api.js';
+import { money } from './format.js';
 
 const user = await initPage();
 if (!user) throw new Error('Authentication required');
@@ -504,3 +505,55 @@ async function checkAssistantStatus() {
 checkAssistantStatus();
 modelMenu.querySelector(`[data-model="${activeModel}"]`)?.classList.add('selected');
 renderConversation();
+
+async function loadCounterContext() {
+  const deviceList = document.getElementById('contextDevices');
+  const deviceCaption = document.getElementById('contextDeviceCaption');
+  const pendingJobs = document.getElementById('contextPendingJobs');
+  const salesToday = document.getElementById('contextSalesToday');
+  const updated = document.getElementById('contextUpdated');
+  if (!deviceList) return;
+
+  const [devicesResult, jobsResult, salesResult] = await Promise.allSettled([
+    api('/devices'),
+    api('/print-jobs?status=unbilled'),
+    api('/reports/my-day'),
+  ]);
+
+  if (devicesResult.status === 'fulfilled') {
+    const devices = Array.isArray(devicesResult.value.devices) ? devicesResult.value.devices : [];
+    deviceCaption.textContent = user.role === 'admin' ? 'Across all branches' : 'At your assigned branch';
+    if (!devices.length) {
+      deviceList.innerHTML = '<div class="context-empty"><i class="bi bi-printer"></i><span>No devices reported yet</span></div>';
+    } else {
+      deviceList.innerHTML = devices.slice(0, 5).map((device) => {
+        const name = escapeHtml(device.device_name || (device.device_kind === 'scanner' ? 'Scanner' : 'Printer'));
+        const state = device.device_kind === 'scanner' ? 'Detected' : device.is_online === true ? 'Online' : device.is_online === false ? 'Offline' : 'No status';
+        const statusClass = state === 'Online' || state === 'Detected' ? 'online' : state === 'Offline' ? 'offline' : 'unknown';
+        const kind = device.device_kind === 'scanner' ? 'Scanner' : 'Printer';
+        return `<div class="context-device"><span class="context-device-copy"><strong>${name}</strong><small>${kind}</small></span><span class="context-status ${statusClass}"><i></i>${state}</span></div>`;
+      }).join('') + (devices.length > 5 ? `<div class="context-more">+${devices.length - 5} more device(s)</div>` : '');
+    }
+  } else {
+    deviceCaption.textContent = 'Device status unavailable';
+    deviceList.innerHTML = '<div class="context-empty">Could not load device status.</div>';
+  }
+
+  if (jobsResult.status === 'fulfilled') {
+    pendingJobs.textContent = (jobsResult.value.jobs || []).length.toLocaleString('en-KE');
+  } else {
+    pendingJobs.textContent = 'Unavailable';
+  }
+
+  if (salesResult.status === 'fulfilled') {
+    salesToday.textContent = money(salesResult.value.totals?.revenue || 0);
+  } else {
+    salesToday.textContent = 'Unavailable';
+  }
+
+  updated.textContent = `Updated ${new Intl.DateTimeFormat('en-KE', { hour: '2-digit', minute: '2-digit' }).format(new Date())}`;
+}
+
+document.getElementById('refreshContext')?.addEventListener('click', loadCounterContext);
+loadCounterContext();
+window.setInterval(loadCounterContext, 30_000);
