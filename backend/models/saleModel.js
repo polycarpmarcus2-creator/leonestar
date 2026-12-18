@@ -41,12 +41,12 @@ export async function lockPrintJobs(db, jobIds) {
   return result.rows;
 }
 
-export async function insertSale(db, { branchId, userId, totalAmount, customerPhone = null }) {
+export async function insertSale(db, { branchId, userId, shiftId, totalAmount, customerPhone = null }) {
   const result = await db.query(
-    `INSERT INTO sales (branch_id, user_id, total_amount, customer_phone)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO sales (branch_id, user_id, shift_id, total_amount, customer_phone)
+     VALUES ($1, $2, $3, $4, $5)
      RETURNING sale_id`,
-    [branchId, userId, totalAmount, customerPhone]
+    [branchId, userId, shiftId, totalAmount, customerPhone]
   );
   return result.rows[0];
 }
@@ -83,7 +83,7 @@ export async function markJobsBilled(db, jobIds) {
 
 export async function getSales({ branchId = null, date = null, userId = null }) {
   const result = await pool.query(
-    `SELECT s.sale_id, s.branch_id, s.user_id, u.full_name AS attendant,
+    `SELECT s.sale_id, s.branch_id, s.shift_id, s.user_id, u.full_name AS attendant,
             s.total_amount, s.status, s.receipt_printed, s.created_at,
             (SELECT string_agg(DISTINCT method, ', ')
              FROM payments
@@ -102,7 +102,7 @@ export async function getSales({ branchId = null, date = null, userId = null }) 
 
 export async function getSaleDetails(saleId) {
   const saleResult = await pool.query(
-    `SELECT s.sale_id, s.branch_id, b.name AS branch_name, s.user_id, s.customer_phone,
+    `SELECT s.sale_id, s.branch_id, b.name AS branch_name, s.shift_id, s.user_id, s.customer_phone,
             u.full_name AS attendant, s.total_amount, s.status,
             s.receipt_printed, s.created_at
      FROM sales s

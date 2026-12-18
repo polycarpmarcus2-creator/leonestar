@@ -12,6 +12,7 @@ import reportRoutes from './routes/reportRoutes.js';
 import brandingRoutes from './routes/brandingRoutes.js';
 import deviceRoutes from './routes/deviceRoutes.js';
 import assistantRoutes from './routes/assistantRoutes.js';
+import shiftRoutes from './routes/shiftRoutes.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -19,6 +20,7 @@ const app = express();
 app.use(cors());
 app.use('/api/assistant', express.json({ limit: '12mb' }), assistantRoutes);
 app.use(express.json({ limit: "1mb" }));
+app.use('/api/shifts', shiftRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'API is running' });

@@ -17,6 +17,7 @@ import {
   releasePrintJobs,
 } from '../models/saleModel.js';
 import { logAction } from '../models/auditModel.js';
+import { findOpenShift } from '../models/shiftModel.js';
 
 const MAX_ITEMS = 50;
 const MAX_JOBS = 100;
@@ -146,6 +147,9 @@ export const createSale = asyncHandler(async (req, res) => {
   }
 
   const saleId = await withTransaction(async (client) => {
+    const shift = await findOpenShift(client, req.user.id, branchId, { lock: true });
+    if (!shift) throw new AppError('Open a shift for this branch before recording a sale', 409);
+
     const lines = [];
 
     const serviceIds = [...new Set(items.map((item) => item.serviceId))];
@@ -267,6 +271,7 @@ export const createSale = asyncHandler(async (req, res) => {
     const sale = await insertSale(client, {
       branchId,
       userId: req.user.id,
+      shiftId: shift.shift_id,
       totalAmount: toMoney(totalCents),
     });
 

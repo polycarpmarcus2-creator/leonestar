@@ -4,8 +4,9 @@ import { money, showAlert, hideAlert } from './format.js';
 
 const user = await initPage();
 if (!user) throw new Error('Authentication required');
-const state = { services: [], jobs: [], branches: [], items: new Map(), selectedJobs: new Set() };
+const state = { services: [], jobs: [], branches: [], items: new Map(), selectedJobs: new Set(), shift: null };
 const byId = (id) => document.getElementById(id);
+let activeCategory = 'all';
 
 try {
   const [serviceData, jobData, branchData] = await Promise.all([
@@ -16,23 +17,85 @@ try {
   state.branches = branchData.branches || [];
   if (user.role === 'admin') {
     byId('branchSelect').innerHTML = '<option value="">Choose a branch</option>' + state.branches.map((b) => `<option value="${b.branch_id}">${escapeHtml(b.name)}</option>`).join('');
+    byId('branchSelect').addEventListener('change', refreshShiftStatus);
   } else {
     byId('branchWrap').innerHTML = `<div class="branch-chip"><i class="bi bi-geo-alt"></i><span><small>YOUR BRANCH</small><strong>${escapeHtml(state.branches[0]?.name || 'Assigned branch')}</strong></span></div>`;
   }
   renderServices(); renderJobs(); addPaymentRow(); renderCart();
+  await refreshShiftStatus();
 } catch (error) { showAlert('checkoutAlert', error.message); }
+
+async function refreshShiftStatus() {
+  const status = byId('shiftStatus');
+  const completeButton = byId('completeSale');
+  state.shift = null;
+  completeButton.disabled = true;
+  const branchId = user.role === 'admin' ? byId('branchSelect').value : user.branchId;
+  if (!branchId) {
+    status.innerHTML = '<span class="text-muted">Choose a branch, then open a shift before recording sales. <a href="/shift.html">Manage shifts</a></span>';
+    return;
+  }
+  status.textContent = 'Checking for an open shift…';
+  try {
+    const query = user.role === 'admin' ? `?branchId=${encodeURIComponent(branchId)}` : '';
+    const result = await api(`/shifts/current${query}`);
+    state.shift = result.shift;
+    completeButton.disabled = !state.shift;
+    status.innerHTML = state.shift
+      ? `<span class="text-success"><i class="bi bi-check-circle me-1"></i>Shift #${state.shift.shift_id} is open · ${Number(state.shift.sales_count) || 0} sale(s). <a href="/shift.html">View cash-up</a></span>`
+      : '<span class="text-warning-emphasis"><i class="bi bi-exclamation-circle me-1"></i>No open shift at this branch. <a href="/shift.html">Open a shift</a> before checkout.</span>';
+  } catch (error) {
+    status.innerHTML = `<span class="text-danger">Could not load shift status: ${escapeHtml(error.message)}. <a href="/shift.html">Manage shifts</a></span>`;
+  }
+}
 
 function escapeHtml(value = '') { return String(value).replace(/[&<>"']/g, (ch) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch])); }
 function price(value) { return Number(value) || 0; }
+function serviceIcon(service) {
+  const label = `${service.name} ${service.category}`.toLowerCase();
+  if (label.includes('print') || label.includes('copy')) return 'printer';
+  if (label.includes('scan')) return 'file-earmark-scan';
+  if (label.includes('internet') || label.includes('browse')) return 'globe2';
+  if (label.includes('photo')) return 'camera';
+  if (label.includes('laminat')) return 'layers';
+  return 'file-earmark-text';
+}
 function renderServices() {
   const host = byId('serviceList');
-  if (!state.services.length) { host.innerHTML = '<div class="empty-state">No active services are available.</div>'; return; }
-  host.innerHTML = state.services.map((service) => `<button class="service-option" type="button" data-service="${service.service_id}"><span class="service-glyph"><i class="bi bi-${service.category === 'printing' ? 'printer' : 'layers'}"></i></span><span class="service-copy"><strong>${escapeHtml(service.name)}</strong><small>${escapeHtml(service.category)}</small></span><span class="service-price">${money(service.unit_price)}<small>each</small></span><i class="bi bi-plus-circle add-service"></i></button>`).join('');
+  const categories = [...new Set(state.services.map((service) => String(service.category || 'Other')))].sort((a, b) => a.localeCompare(b));
+  const categoryHost = byId('serviceCategories');
+  categoryHost.innerHTML = `<button class="category-chip${activeCategory === 'all' ? ' active' : ''}" type="button" data-category="all">All services <span>${state.services.length}</span></button>` + categories.map((category) => {
+    const count = state.services.filter((service) => String(service.category || 'Other') === category).length;
+    return `<button class="category-chip${activeCategory === category ? ' active' : ''}" type="button" data-category="${escapeHtml(category)}">${escapeHtml(category)} <span>${count}</span></button>`;
+  }).join('');
+  categoryHost.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => {
+    activeCategory = button.dataset.category;
+    renderServices();
+  }));
+  if (!state.services.length) {
+    byId('serviceCount').textContent = '0 services';
+    host.innerHTML = '<div class="empty-state">No active services are available.</div>';
+    return;
+  }
+  const query = byId('serviceSearch').value.trim().toLowerCase();
+  const filtered = state.services.filter((service) => {
+    const category = String(service.category || 'Other');
+    const matchesCategory = activeCategory === 'all' || activeCategory === category;
+    const matchesSearch = !query || `${service.name} ${category}`.toLowerCase().includes(query);
+    return matchesCategory && matchesSearch;
+  });
+  byId('serviceCount').textContent = `${filtered.length} of ${state.services.length} services`;
+  if (!filtered.length) {
+    host.innerHTML = '<div class="empty-state catalog-empty"><i class="bi bi-search"></i><strong>No matching services</strong><span>Try another search or category.</span></div>';
+    return;
+  }
+  host.innerHTML = filtered.map((service) => `<button class="service-option" type="button" data-service="${service.service_id}"><span class="service-glyph"><i class="bi bi-${serviceIcon(service)}"></i></span><span class="service-copy"><small>${escapeHtml(service.category || 'Other')}</small><strong>${escapeHtml(service.name)}</strong><span class="service-unit">Priced per unit</span></span><span class="service-action"><strong>${money(service.unit_price)}</strong><small>Add <i class="bi bi-plus-lg"></i></small></span></button>`).join('');
   host.querySelectorAll('[data-service]').forEach((button) => button.addEventListener('click', () => {
     const id = Number(button.dataset.service); const service = state.services.find((item) => item.service_id === id);
     const current = state.items.get(id); state.items.set(id, { service, quantity: (current?.quantity || 0) + 1 }); renderCart();
   }));
 }
+byId('serviceSearch').addEventListener('input', renderServices);
 function renderJobs() {
   const host = byId('jobList');
   if (!state.jobs.length) { host.innerHTML = '<div class="empty-state compact"><span class="empty-icon"><i class="bi bi-inbox"></i></span><strong>Queue is clear</strong><span>No unbilled print jobs right now.</span></div>'; return; }
@@ -61,6 +124,7 @@ async function refreshUnbilled(){try{const data=await api('/print-jobs?status=un
 window.setInterval(refreshUnbilled,10000);
 byId('completeSale').addEventListener('click', async () => {
   hideAlert('checkoutAlert');
+  if (!state.shift) { showAlert('checkoutAlert', 'Open a shift for this branch before recording a sale.'); return; }
   const button = byId('completeSale'); const payments = [...byId('payments').children].map((row) => ({ method: row.querySelector('.payment-method').value, amount: row.querySelector('.payment-amount').value, mpesaCode: row.querySelector('.mpesa-code').value.trim().toUpperCase() }));
   const body = { items: [...state.items.entries()].map(([serviceId, item]) => ({ serviceId, quantity: item.quantity })), printJobIds: [...state.selectedJobs], payments };
   if (user.role === 'admin') body.branchId = byId('branchSelect').value;
@@ -70,5 +134,5 @@ byId('completeSale').addEventListener('click', async () => {
     const saleId = data.sale?.sale_id;
     showAlert('checkoutAlert', `Sale #${saleId} completed. Opening receipt…`, 'success');
     location.href = `/receipt.html?id=${saleId}&autoPrint=1`;
-  } catch (error) { showAlert('checkoutAlert', error.message); button.disabled = false; button.innerHTML = '<i class="bi bi-check2-circle me-2"></i>Complete sale'; }
+  } catch (error) { showAlert('checkoutAlert', error.message); button.disabled = !state.shift; button.innerHTML = '<i class="bi bi-check2-circle me-2"></i>Complete sale'; }
 });

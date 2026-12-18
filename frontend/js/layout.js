@@ -5,6 +5,7 @@ import { registerPwa } from './pwa.js';
 
 const MAIN_LINKS = [
   { href: '/home.html', label: 'Home', icon: 'bi-house' },
+  { href: '/shift.html', label: 'Shift & cash-up', icon: 'bi-cash-stack' },
   { href: '/checkout.html', label: 'Checkout', icon: 'bi-cart-check' },
   { href: '/sales.html', label: 'Sales', icon: 'bi-receipt' },
   { href: '/assistant.html', label: 'Assistant', icon: 'bi-stars' },

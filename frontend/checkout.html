@@ -32,7 +32,7 @@
       </div>
     </div>
     <div id="navbar"></div>
-    <main class="container dashboard page-enter">
+    <main class="container dashboard page-enter checkout-page">
       <div class="page-heading">
         <div>
           <div class="eyebrow">POINT OF SALE</div>
@@ -59,13 +59,19 @@
               <label class="form-label" for="branchSelect">Branch</label
               ><select class="form-select" id="branchSelect"></select>
             </div>
+            <div class="small mt-3" id="shiftStatus" role="status">Checking your shift…</div>
           </section>
           <section class="card p-3 p-md-4 mb-3">
             <div class="section-head">
               <div>
                 <div class="eyebrow">02 / SERVICES</div>
-                <h2 class="h5 section-title mb-0">Add a service</h2>
+                <h2 class="h5 section-title mb-0">Browse services</h2>
               </div>
+              <span class="catalog-count" id="serviceCount">Loading services</span>
+            </div>
+            <div class="service-discovery mt-3">
+              <label class="service-search"><i class="bi bi-search" aria-hidden="true"></i><input id="serviceSearch" type="search" placeholder="Search printing, scanning…" aria-label="Search services"></label>
+              <div class="service-categories" id="serviceCategories" aria-label="Filter services"></div>
             </div>
             <div id="serviceList" class="service-picker mt-3">
               <div class="loading"></div>
