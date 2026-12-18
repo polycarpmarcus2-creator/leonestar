@@ -1,6 +1,9 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
 import app from './app.js';
 import pool from './config/db.js';
+
+dotenv.config({ path: fileURLToPath(new URL('./.env', import.meta.url)) });
 
 const PORT = process.env.PORT || 5000;
 
