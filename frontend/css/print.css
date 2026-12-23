@@ -1,3 +1,6 @@
+@import url('/css/style.css');
+
+
 .print-workflow {
   --print-ink: #29372f;
   --print-muted: #788279;

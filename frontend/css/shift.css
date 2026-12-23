@@ -1,0 +1,55 @@
+@import url('/css/style.css');
+
+/* Page stylesheet for shift. Shared styles are loaded from style.css. */
+
+/* Page rules moved from style.css. */
+.shift-page .page-heading {
+  align-items: center;
+}
+
+.shift-page #shiftPanel {
+  min-height: 14rem;
+  border-color: #dce6ef !important;
+  background: linear-gradient(
+    145deg,
+    #fff 0%,
+    #fff 76%,
+    #f5f9fd 100%
+  ) !important;
+}
+
+.shift-page #shiftPanel .bg-light {
+  border: 1px solid #dce6ef;
+  background: #f6f9fc !important;
+}
+
+.shift-page #shiftPanel hr {
+  border-color: #dce6ef;
+  opacity: 1;
+}
+
+.shift-page #shiftPanel .btn-danger {
+  --bs-btn-bg: #c8434b;
+  --bs-btn-border-color: #c8434b;
+  --bs-btn-hover-bg: #a82f38;
+  --bs-btn-hover-border-color: #a82f38;
+}
+
+.shift-page #shiftPanel {
+  border-color: #dce6ef !important;
+  background: linear-gradient(
+    145deg,
+    #fff 0%,
+    #fff 76%,
+    #f5f9fd 100%
+  ) !important;
+}
+
+.shift-page #shiftPanel .bg-light {
+  border-color: #dce6ef !important;
+  background: #f6f9fc !important;
+}
+
+.shift-page #shiftPanel hr {
+  border-color: #dce6ef !important;
+}

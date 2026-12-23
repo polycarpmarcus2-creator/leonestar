@@ -1,0 +1,38 @@
+@import url('/css/style.css');
+
+/* Page stylesheet for sales. Shared styles are loaded from style.css. */
+
+/* Page rules moved from style.css. */
+.sale-id {
+  color: #16745d;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.sale-id:hover {
+  text-decoration: underline;
+}
+
+.payment-pill,
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 99px;
+  padding: 0.32rem 0.58rem;
+  background: #f3f6f4;
+  color: #64766e;
+  font-size: 0.71rem;
+  font-weight: 650;
+}
+
+.payment-pill i {
+  color: #388267;
+}
+
+.status-pill > span {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: #adb9b2;
+}

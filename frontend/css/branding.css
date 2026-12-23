@@ -1,0 +1,57 @@
+@import url('/css/style.css');
+
+/* Page stylesheet for branding. Shared styles are loaded from style.css. */
+
+/* Page rules moved from style.css. */
+.brand-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  margin-right: 0.55rem;
+  background: #fff;
+  border-radius: 0.5rem;
+  padding: 2px;
+}
+
+.branding-preview {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 88px;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #eaf5ff;
+  color: #153c5b;
+}
+
+.branding-preview img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.folding-grid {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.17;
+  background-image:
+    linear-gradient(#7db8ec 1px, transparent 1px),
+    linear-gradient(90deg, #7db8ec 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+@media (prefers-reduced-motion: no-preference){.folding-grid {
+    transform: perspective(900px) rotateX(1deg);
+  }}
+
+.branding-preview {
+  background: #e8f4fc;
+  color: #17496f;
+}
+
+.folding-grid {
+  display: none !important;
+}

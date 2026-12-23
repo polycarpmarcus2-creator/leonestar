@@ -1,0 +1,121 @@
+@import url('/css/style.css');
+
+
+/* Home page styles. Shared foundation and reusable components remain in style.css. */
+.dashboard {
+  max-width: 1380px;
+  padding-top: 2rem;
+  padding-bottom: 3rem;
+}
+.welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.stat-card {
+  height: 100%;
+  padding: 1.2rem;
+}
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 0.9rem;
+  background: var(--mint);
+  color: var(--brand);
+  font-size: 1.15rem;
+  margin-bottom: 1rem;
+}
+.stat-label {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.stat-value {
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  margin: 0.2rem 0;
+}
+.hero-panel {
+  background: linear-gradient(125deg, #123d49, #176b62);
+  color: white;
+  border: 0;
+  padding: clamp(1.4rem, 3vw, 2.1rem);
+  overflow: hidden;
+}
+.quick-link {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: white;
+  transition: transform 0.18s, border-color 0.18s;
+}
+.quick-link:hover {
+  transform: translateY(-2px);
+  border-color: #9bc9bd;
+}
+.quick-link i {
+  font-size: 1.2rem;
+  color: var(--brand);
+}
+.section-title {
+  font-weight: 750;
+}
+.payment-row {
+  display: grid;
+  grid-template-columns: 95px 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.95rem 0;
+  font-size: 0.86rem;
+}
+@media (max-width: 575.98px) {
+  .dashboard { padding-top: 1.25rem; }
+  .welcome { align-items: flex-start; flex-direction: column; }
+  .stat-card { padding: 0.9rem; }
+}
+
+/* Page rules moved from style.css. */
+.chart-bars {
+  height: 210px;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.4rem, 2vw, 1rem);
+  padding: 1.2rem 0.2rem 0.25rem;
+}
+
+.chart-column {
+  height: 100%;
+  flex: 1;
+  min-width: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.chart-bar {
+  width: min(100%, 42px);
+  min-height: 3px;
+  border-radius: 0.55rem 0.55rem 0.2rem 0.2rem;
+  background: linear-gradient(180deg, #51b497, #176b62);
+  transition: height 0.3s ease;
+}
+
+.chart-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.chart-bar {
+  background: linear-gradient(180deg, #77c0ed, #287fbd);
+}

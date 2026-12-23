@@ -1,0 +1,120 @@
+@import url('/css/style.css');
+
+/* Page stylesheet for admin. Shared styles are loaded from style.css. */
+
+/* Page rules moved from style.css. */
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.admin-form-grid > div {
+  min-width: 0;
+}
+
+.admin-form-grid .form-label {
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.admin-form-grid .form-control {
+  min-height: 2.75rem;
+}
+
+.admin-form-action {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.report-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: #f9fbf9;
+  color: #687a71;
+  font-size: 0.78rem;
+}
+
+.report-stat {
+  display: grid;
+  gap: 0.4rem;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: #fff;
+}
+
+.report-stat span,
+.report-stat small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.report-stat strong {
+  font:
+    800 1.25rem Manrope,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+
+.report-mix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.report-mix > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 190px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: #fbfcfb;
+  font-size: 0.8rem;
+}
+
+.report-mix strong {
+  color: #176c57;
+}
+
+@media (max-width: 767px){.admin-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }.admin-form-action {
+    justify-content: stretch;
+  }.admin-form-action .btn {
+    width: 100%;
+  }}
+
+@media (max-width: 480px){.admin-form-grid {
+    grid-template-columns: 1fr;
+  }.report-controls {
+    flex-direction: column;
+    gap: 0.25rem;
+  }}
+
+.report-stat,
+.admin-panel {
+  background-color: #fff !important;
+  color: #20364d;
+}
+
+.report-stat,
+.admin-panel {
+  background-color: #fff !important;
+  color: var(--ink);
+}
+
+.report-stat,
+.admin-panel {
+  background-color: #fff !important;
+  color: #20364d !important;
+}
