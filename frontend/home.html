@@ -6,47 +6,64 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/icons/aegisflow-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#123d49" />
+    <meta name="theme-color" content="#082b49" />
     <title>Dashboard | AegisFlow</title>
-    
+
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
-
-      <script>try{if(sessionStorage.getItem('aegisflowEntranceShown')==='true')document.documentElement.classList.add('brand-entrance-seen')}catch{}</script>
-      
-          <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <script>
+      try {
+        if (sessionStorage.getItem('aegisflowEntranceShown') === 'true') {
+          document.documentElement.classList.add('brand-entrance-seen');
+        }
+      } catch {}
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    />
     <link rel="stylesheet" href="/css/home.css" />
   </head>
   <body>
     <div class="brand-splash" id="brand-splash" role="status" aria-label="AegisFlow is starting">
       <div class="brand-splash-scene">
-        <img class="brand-splash-image" src="/assets/images/aegisflow%20(2).jpeg" alt="AegisFlow" fetchpriority="high" />
+        <img
+          class="brand-splash-image"
+          src="/assets/images/aegisflow%20(2).jpeg"
+          alt="AegisFlow"
+          fetchpriority="high"
+        />
       </div>
     </div>
+
     <div id="navbar"></div>
+
     <main class="container dashboard page-enter">
       <section class="welcome">
         <div>
-          <div class="eyebrow">AEGISFLOW POS <span aria-hidden="true">•</span> LIVE TODAY</div>
-          <h1 class="h2 mb-1">
+          <div class="eyebrow">AEGISFLOW POS &middot; LIVE TODAY</div>
+          <h1 class="h2 mt-1 mb-1">
             Welcome back, <span id="welcomeName">there</span>
           </h1>
-          <p class="text-muted mb-0" id="welcomeDate"></p>
+          <p class="mb-0" id="welcomeDate"></p>
         </div>
-        <a class="btn btn-primary" href="/checkout.html"
-          ><i class="bi bi-plus-lg me-2"></i>New sale</a
-        >
+        <a class="btn btn-primary" href="/checkout.html">
+          <i class="bi bi-plus-lg me-2"></i>New sale
+        </a>
       </section>
+
       <div id="homeAlert" class="alert d-none" role="alert"></div>
+
       <section class="hero-panel card mb-4" aria-live="polite" aria-atomic="true">
-        <div class="eyebrow text-white-50" id="shiftEyebrow">DAILY OPERATIONS</div>
-        <h2 class="h4 mt-1 mb-2" id="shiftHeadline">Everything is ready for checkout</h2>
-        <p class="mb-0 text-white-50" id="shiftSummary">
+        <div class="eyebrow" id="shiftEyebrow">DAILY OPERATIONS</div>
+        <h2 class="h4 mt-2 mb-2" id="shiftHeadline">Everything is ready for checkout</h2>
+        <p class="mb-0" style="color: rgba(238, 246, 251, 0.84);" id="shiftSummary">
           Scan a barcode, check stock with Assistant, or start a new sale.
         </p>
       </section>
+
       <section class="row g-3 mb-4" aria-label="Today's statistics">
         <div class="col-6 col-xl-3">
           <article class="card stat-card">
@@ -81,98 +98,138 @@
           </article>
         </div>
       </section>
+
       <section class="row g-3">
         <div class="col-lg-7">
           <article class="card p-3 p-md-4 h-100">
             <div class="eyebrow">Shortcuts</div>
-            <h2 class="h5 section-title">Your counter, at a glance</h2>
+            <h2 class="h5 section-title mt-1">Your counter, at a glance</h2>
             <div class="row g-2 mt-2">
               <div class="col-sm-6">
-                <a class="quick-link" href="/checkout.html"
-                  ><i class="bi bi-cart-check"></i
-                  ><span
-                    ><strong class="d-block">Checkout</strong
-                    ><small class="text-muted"
-                      >Ring up services and take payment</small
-                    ></span
-                  ></a
-                >
+                <a class="quick-link" href="/checkout.html">
+                  <i class="bi bi-cart-check"></i>
+                  <span>
+                    <strong class="d-block">Checkout</strong>
+                    <small class="text-muted">Ring up services and take payment</small>
+                  </span>
+                </a>
               </div>
               <div class="col-sm-6">
-                <a class="quick-link" href="/sales.html"
-                  ><i class="bi bi-journal-text"></i
-                  ><span
-                    ><strong class="d-block">Sales history</strong
-                    ><small class="text-muted"
-                      >Search sales and reprint receipts</small
-                    ></span
-                  ></a
-                >
+                <a class="quick-link" href="/sales.html">
+                  <i class="bi bi-journal-text"></i>
+                  <span>
+                    <strong class="d-block">Sales history</strong>
+                    <small class="text-muted">Search sales and reprint receipts</small>
+                  </span>
+                </a>
               </div>
               <div class="col-sm-6">
-                <a class="quick-link" href="/sales.html"
-                  ><i class="bi bi-calendar2-check"></i
-                  ><span
-                    ><strong class="d-block">My day</strong
-                    ><small class="text-muted"
-                      >Check your transactions for today</small
-                    ></span
-                  ></a
-                >
+                <a class="quick-link" href="/sales.html">
+                  <i class="bi bi-calendar2-check"></i>
+                  <span>
+                    <strong class="d-block">My day</strong>
+                    <small class="text-muted">Check your transactions for today</small>
+                  </span>
+                </a>
               </div>
               <div class="col-sm-6 admin-shortcut d-none">
-                <a class="quick-link" href="/admin.html?view=reports"
-                  ><i class="bi bi-graph-up-arrow"></i
-                  ><span
-                    ><strong class="d-block">Business reports</strong
-                    ><small class="text-muted"
-                      >Track revenue across your branches</small
-                    ></span
-                  ></a
-                >
+                <a class="quick-link" href="/admin.html?view=reports">
+                  <i class="bi bi-graph-up-arrow"></i>
+                  <span>
+                    <strong class="d-block">Business reports</strong>
+                    <small class="text-muted">Track revenue across your branches</small>
+                  </span>
+                </a>
               </div>
             </div>
           </article>
         </div>
+
         <div class="col-lg-5">
           <article class="card p-3 p-md-4 h-100">
             <div class="eyebrow">Payment mix</div>
-            <h2 class="h5 section-title">Received today</h2>
+            <h2 class="h5 section-title mt-1">Received today</h2>
             <div id="paymentMix" class="mt-3"></div>
             <p class="small text-muted mt-auto mb-0">Completed sales only.</p>
           </article>
         </div>
       </section>
+
       <section class="card p-3 p-md-4 mt-3 admin-report d-none">
-        <div
-          class="d-flex flex-wrap justify-content-between align-items-center gap-2"
-        >
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
             <div class="eyebrow">Admin snapshot</div>
-            <h2 class="h5 section-title mb-0">Revenue trend · last 7 days</h2>
+            <h2 class="h5 section-title mt-1 mb-0">Revenue trend &middot; last 7 days</h2>
           </div>
           <div class="text-end">
             <div class="small text-muted">7 day revenue</div>
-            <strong id="adminRevenue">—</strong>
+            <strong id="adminRevenue" style="color: var(--ink);">—</strong>
           </div>
         </div>
-        <div
-          id="revenueChart"
-          class="chart-bars"
-          aria-label="Revenue by day"
-        ></div>
-        <div id="adminReportNote" class="small text-muted"></div>
+        <div id="revenueChart" class="chart-bars" aria-label="Revenue by day"></div>
+        <div id="adminReportNote" class="small text-muted mt-2"></div>
       </section>
-    <section class="card p-3 p-md-4 mt-3" aria-labelledby="deviceInventoryTitle">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div><div class="eyebrow">Counter devices</div><h2 id="deviceInventoryTitle" class="h5 section-title mb-0">Printers and scanners</h2></div>
-        <button id="refreshDevices" class="btn btn-sm btn-outline-primary" type="button"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
-      </div>
-      <p id="deviceInventoryNote" class="small text-muted mt-2 mb-2" aria-live="polite">Waiting for the counter agent…</p>
-      <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Device</th><th>Type</th><th>Computer</th><th>Driver</th><th>Status</th></tr></thead><tbody id="deviceRows"><tr><td colspan="5" class="text-muted">No device report yet.</td></tr></tbody></table></div>
-    </section>
-    <section class="card p-3 p-md-4 mt-3 admin-unbilled d-none"><div class="d-flex justify-content-between align-items-center gap-2"><div><div class="eyebrow">Print control</div><h2 class="h5 section-title mb-0">Unbilled print jobs</h2></div><button id="refreshUnbilled" class="btn btn-sm btn-outline-primary" type="button"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button></div><div id="unbilledSummary" class="small text-muted mt-2">Loading jobs…</div><div class="table-responsive mt-2"><table class="table table-sm align-middle mb-0"><thead><tr><th>Time</th><th>Printer</th><th>Document</th><th>Pages</th><th>Amount</th></tr></thead><tbody id="unbilledRows"></tbody></table></div></section></main>
+
+      <section class="card p-3 p-md-4 mt-3" aria-labelledby="deviceInventoryTitle">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <div class="eyebrow">Counter devices</div>
+            <h2 id="deviceInventoryTitle" class="h5 section-title mt-1 mb-0">Printers and scanners</h2>
+          </div>
+          <button id="refreshDevices" class="btn btn-sm btn-outline-primary" type="button">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
+        <p id="deviceInventoryNote" class="small text-muted mt-2 mb-2" aria-live="polite">
+          Waiting for the counter agent…
+        </p>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Device</th>
+                <th>Type</th>
+                <th>Computer</th>
+                <th>Driver</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="deviceRows">
+              <tr><td colspan="5" class="text-muted">No device report yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card p-3 p-md-4 mt-3 admin-unbilled d-none">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="eyebrow">Print control</div>
+            <h2 class="h5 section-title mt-1 mb-0">Unbilled print jobs</h2>
+          </div>
+          <button id="refreshUnbilled" class="btn btn-sm btn-outline-primary" type="button">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
+        <div id="unbilledSummary" class="small text-muted mt-2">Loading jobs…</div>
+        <div class="table-responsive mt-2">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Printer</th>
+                <th>Document</th>
+                <th>Pages</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="unbilledRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
     <script type="module" src="/js/home.js"></script>
-      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   </body>
 </html>
